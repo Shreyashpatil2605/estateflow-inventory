@@ -21,6 +21,7 @@ import {
 import { InventoryGrid } from "@/components/InventoryGrid";
 import { InventoryLegend, StatusBadge } from "@/components/StatusBadge";
 import { UnitDetailsModal } from "@/components/UnitDetailsModal";
+import { ProjectCoverImage } from "@/components/ProjectCoverImage";
 import { ProjectFormModal } from "@/components/ProjectFormModal";
 import { TowerViewerWrapper } from "@/components/3d/TowerViewerWrapper";
 import {
@@ -327,8 +328,8 @@ export default function BuilderProjectDetailPage() {
       <div className="glass-panel overflow-hidden">
         <div className="grid grid-cols-1 lg:grid-cols-12">
           <div className="relative h-48 bg-[#0D0E11] lg:col-span-4 lg:h-auto">
-            <img
-              src={project.coverImage || "/images/green-valley.svg"}
+            <ProjectCoverImage
+              src={project.coverImage}
               alt={project.name}
               className="h-full w-full object-cover opacity-85"
             />

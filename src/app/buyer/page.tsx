@@ -10,6 +10,7 @@ import {
   ArrowRight,
   AlertCircle,
 } from "lucide-react";
+import { ProjectCoverImage } from "@/components/ProjectCoverImage";
 import { formatCompactCurrency, formatDate } from "@/lib/format";
 import type { ProjectSummary } from "@/types/inventory";
 
@@ -119,8 +120,8 @@ export default function BuyerDashboardPage() {
               className="group flex flex-col overflow-hidden rounded-[20px] border border-white/[0.09] bg-[#121419]/90 backdrop-blur-md transition-all hover:-translate-y-0.5 hover:border-[#527BFF]/45"
             >
               <div className="relative h-48 w-full overflow-hidden bg-[#0D0E11]">
-                <img
-                  src={project.coverImage || "/images/green-valley.svg"}
+                <ProjectCoverImage
+                  src={project.coverImage}
                   alt={project.name}
                   className="h-full w-full object-cover opacity-90 transition-transform duration-300 group-hover:scale-105"
                 />

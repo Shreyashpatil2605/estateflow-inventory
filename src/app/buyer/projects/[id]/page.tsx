@@ -13,6 +13,7 @@ import {
   Box,
   Grid3X3,
 } from "lucide-react";
+import { ProjectCoverImage } from "@/components/ProjectCoverImage";
 import { InventoryGrid } from "@/components/InventoryGrid";
 import { InventoryLegend } from "@/components/StatusBadge";
 import { UnitDetailsModal } from "@/components/UnitDetailsModal";
@@ -193,8 +194,8 @@ export default function BuyerProjectDetailsPage() {
       <div className="glass-panel overflow-hidden">
         <div className="grid grid-cols-1 lg:grid-cols-3">
           <div className="relative h-56 bg-[#0D0E11] lg:h-auto">
-            <img
-              src={project.coverImage || "/images/green-valley.svg"}
+            <ProjectCoverImage
+              src={project.coverImage}
               alt={project.name}
               className="h-full w-full object-cover opacity-85"
             />

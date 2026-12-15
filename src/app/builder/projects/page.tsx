@@ -13,6 +13,7 @@ import {
   Search,
   Trash2,
 } from "lucide-react";
+import { ProjectCoverImage } from "@/components/ProjectCoverImage";
 import {
   ProjectFormModal,
   type ProjectFormInitial,
@@ -188,8 +189,8 @@ export default function BuilderProjectsPage() {
               className="group glass-panel flex flex-col overflow-hidden transition-all hover:-translate-y-0.5 hover:border-[#527BFF]/45"
             >
               <div className="relative h-44 w-full overflow-hidden bg-[var(--bg-sidebar)]">
-                <img
-                  src={project.coverImage || "/images/green-valley.svg"}
+                <ProjectCoverImage
+                  src={project.coverImage}
                   alt={project.name}
                   className="h-full w-full object-cover opacity-90 transition-transform duration-300 group-hover:scale-105"
                 />

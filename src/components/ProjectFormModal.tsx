@@ -1,7 +1,16 @@
 "use client";
 
-import { useEffect, useState } from "react";
-import { AlertCircle, X } from "lucide-react";
+import { useEffect, useRef, useState } from "react";
+import {
+  AlertCircle,
+  ImagePlus,
+  RefreshCw,
+  Trash2,
+  UploadCloud,
+  X,
+} from "lucide-react";
+import { ProjectCoverImage } from "@/components/ProjectCoverImage";
+import { validateProjectImageFile } from "@/lib/project-images";
 
 export interface ProjectFormInitial {
   id: string;
@@ -26,12 +35,15 @@ export function ProjectFormModal({
   onClose,
   onSaved,
 }: ProjectFormModalProps) {
+  const fileInputRef = useRef<HTMLInputElement | null>(null);
   const [name, setName] = useState("");
   const [city, setCity] = useState("");
   const [area, setArea] = useState("");
   const [description, setDescription] = useState("");
   const [possessionDate, setPossessionDate] = useState("");
   const [coverImage, setCoverImage] = useState("");
+  const [uploading, setUploading] = useState(false);
+  const [dragActive, setDragActive] = useState(false);
   const [saving, setSaving] = useState(false);
   const [error, setError] = useState<string | null>(null);
 
@@ -53,10 +65,68 @@ export function ProjectFormModal({
         setCoverImage("");
       }
       setError(null);
+      setUploading(false);
+      setDragActive(false);
     }
   }, [open, initialData]);
 
   if (!open) return null;
+
+  async function handleFileUpload(file: File) {
+    const clientError = validateProjectImageFile({
+      name: file.name,
+      type: file.type,
+      size: file.size,
+    });
+    if (clientError) {
+      setError(clientError);
+      return;
+    }
+
+    setUploading(true);
+    setError(null);
+    try {
+      const formData = new FormData();
+      formData.append("file", file);
+
+      const res = await fetch("/api/projects/upload-image", {
+        method: "POST",
+        body: formData,
+      });
+      const json = await res.json();
+      if (!res.ok) {
+        setError(json?.error || "Failed to upload project image.");
+        return;
+      }
+      if (json?.url) {
+        setCoverImage(json.url);
+      }
+    } catch {
+      setError("Network error while uploading building image.");
+    } finally {
+      setUploading(false);
+      if (fileInputRef.current) {
+        fileInputRef.current.value = "";
+      }
+    }
+  }
+
+  function handleFileChange(e: React.ChangeEvent<HTMLInputElement>) {
+    const file = e.target.files?.[0];
+    if (file) {
+      void handleFileUpload(file);
+    }
+  }
+
+  function handleDrop(e: React.DragEvent<HTMLDivElement>) {
+    e.preventDefault();
+    e.stopPropagation();
+    setDragActive(false);
+    const file = e.dataTransfer.files?.[0];
+    if (file) {
+      void handleFileUpload(file);
+    }
+  }
 
   async function handleSubmit(e: React.FormEvent) {
     e.preventDefault();
@@ -95,9 +165,11 @@ export function ProjectFormModal({
     }
   }
 
+  const hasCustomImage = coverImage.trim().length > 0;
+
   return (
     <div
-      className="fixed inset-0 z-50 !mt-0 flex items-center justify-center bg-black/75 p-4 backdrop-blur-xs"
+      className="fixed inset-0 z-50 !mt-0 flex items-center justify-center bg-black/65 p-4 backdrop-blur-xs"
       onClick={onClose}
     >
       <div
@@ -105,12 +177,12 @@ export function ProjectFormModal({
         aria-modal="true"
         aria-labelledby="project-form-modal-title"
         onClick={(e) => e.stopPropagation()}
-        className="w-full max-w-lg overflow-hidden rounded-[20px] border border-white/[0.12] bg-[#121419] text-[#F5F6F8] shadow-2xl"
+        className="max-h-[92vh] w-full max-w-xl overflow-y-auto rounded-[20px] border border-[var(--border-glass-strong)] bg-[var(--bg-surface)] text-[var(--text-primary)] shadow-2xl"
       >
-        <div className="flex items-center justify-between border-b border-white/[0.08] bg-[#0D0E11] px-6 py-4">
+        <div className="sticky top-0 z-10 flex items-center justify-between border-b border-[var(--border-glass)] bg-[var(--bg-sidebar)] px-6 py-4">
           <h3
             id="project-form-modal-title"
-            className="text-lg font-semibold text-[#F5F6F8]"
+            className="text-lg font-semibold text-[var(--text-primary)]"
           >
             {initialData ? "Edit Project Details" : "Create New Project"}
           </h3>
@@ -118,7 +190,7 @@ export function ProjectFormModal({
             type="button"
             onClick={onClose}
             aria-label="Close project modal"
-            className="rounded-lg p-1 text-[#9298A5] transition-colors hover:bg-white/[0.08] hover:text-white"
+            className="rounded-lg p-1 text-[var(--text-secondary)] transition-colors hover:bg-[var(--bg-glass-hover)] hover:text-[var(--text-primary)]"
           >
             <X className="h-5 w-5" />
           </button>
@@ -126,14 +198,115 @@ export function ProjectFormModal({
 
         <form onSubmit={handleSubmit} className="space-y-4 p-6">
           {error && (
-            <div className="flex items-start gap-2 rounded-[12px] border border-rose-500/30 bg-rose-500/10 p-3 text-sm text-rose-300">
+            <div className="flex items-start gap-2 rounded-[12px] border border-[#F07859]/35 bg-[#F07859]/12 p-3 text-sm text-[#C84E2F] dark:text-[#F69B84]">
               <AlertCircle className="mt-0.5 h-4 w-4 shrink-0" />
               <span>{error}</span>
             </div>
           )}
 
+          {/* Building Image Upload & Preview */}
           <div>
-            <label className="mb-1.5 block text-xs font-semibold text-[#9298A5]">
+            <div className="mb-1.5 flex items-center justify-between">
+              <label className="text-xs font-semibold text-[var(--text-secondary)]">
+                Building Cover Image
+              </label>
+              <span
+                className={`rounded-full px-2 py-0.5 text-[10px] font-semibold ${
+                  hasCustomImage
+                    ? "bg-[#16866A]/15 text-[#16866A]"
+                    : "bg-[var(--bg-glass-hover)] text-[var(--text-secondary)]"
+                }`}
+              >
+                {hasCustomImage ? "Custom Image" : "Default Fallback Active"}
+              </span>
+            </div>
+
+            <input
+              ref={fileInputRef}
+              type="file"
+              accept=".jpg,.jpeg,.png,.webp,image/jpeg,image/png,image/webp"
+              onChange={handleFileChange}
+              className="hidden"
+            />
+
+            <div
+              onDragOver={(e) => {
+                e.preventDefault();
+                setDragActive(true);
+              }}
+              onDragLeave={() => setDragActive(false)}
+              onDrop={handleDrop}
+              className={`overflow-hidden rounded-[16px] border-2 border-dashed transition-colors ${
+                dragActive
+                  ? "border-[#16866A] bg-[#16866A]/[0.07]"
+                  : "border-[var(--border-glass-strong)] bg-[var(--bg-surface-elevated)]"
+              }`}
+            >
+              <div className="relative h-44 w-full overflow-hidden bg-slate-900/10">
+                <ProjectCoverImage
+                  src={hasCustomImage ? coverImage : null}
+                  alt={name || "Project preview"}
+                  className="h-full w-full object-cover"
+                />
+                <div className="absolute inset-x-0 bottom-0 flex items-center justify-between gap-2 bg-gradient-to-t from-black/75 via-black/40 to-transparent p-3">
+                  <button
+                    type="button"
+                    disabled={uploading}
+                    onClick={() => fileInputRef.current?.click()}
+                    className="inline-flex items-center gap-1.5 rounded-[10px] bg-[#16866A] px-3 py-1.5 text-xs font-semibold text-white shadow-sm transition-colors hover:bg-[#116B54] disabled:opacity-50"
+                  >
+                    {uploading ? (
+                      <>
+                        <RefreshCw className="h-3.5 w-3.5 animate-spin" />
+                        Uploading...
+                      </>
+                    ) : hasCustomImage ? (
+                      <>
+                        <ImagePlus className="h-3.5 w-3.5" />
+                        Replace Image
+                      </>
+                    ) : (
+                      <>
+                        <UploadCloud className="h-3.5 w-3.5" />
+                        Upload Building Image
+                      </>
+                    )}
+                  </button>
+
+                  {hasCustomImage && (
+                    <button
+                      type="button"
+                      disabled={uploading}
+                      onClick={() => setCoverImage("")}
+                      className="inline-flex items-center gap-1 rounded-[10px] border border-white/20 bg-black/55 px-2.5 py-1.5 text-xs font-semibold text-white backdrop-blur-xs transition-colors hover:bg-rose-600/90 disabled:opacity-50"
+                    >
+                      <Trash2 className="h-3.5 w-3.5" />
+                      Remove
+                    </button>
+                  )}
+                </div>
+              </div>
+
+              <div className="flex flex-wrap items-center justify-between gap-2 px-3.5 py-2 text-[11px] text-[var(--text-secondary)]">
+                <span>Drag &amp; drop or click Upload · JPG, JPEG, PNG, WEBP</span>
+                <span>Max 5 MB</span>
+              </div>
+            </div>
+
+            <div className="mt-2">
+              <input
+                type="text"
+                value={coverImage}
+                onChange={(e) => setCoverImage(e.target.value)}
+                placeholder="Or paste an image URL (https://...)"
+                aria-label="Cover Image URL"
+                className="glass-input py-2 text-xs"
+              />
+            </div>
+          </div>
+
+          <div>
+            <label className="mb-1.5 block text-xs font-semibold text-[var(--text-secondary)]">
               Project Name
             </label>
             <input
@@ -149,7 +322,7 @@ export function ProjectFormModal({
 
           <div className="grid grid-cols-1 gap-4 sm:grid-cols-2">
             <div>
-              <label className="mb-1.5 block text-xs font-semibold text-[#9298A5]">
+              <label className="mb-1.5 block text-xs font-semibold text-[var(--text-secondary)]">
                 City
               </label>
               <input
@@ -162,7 +335,7 @@ export function ProjectFormModal({
               />
             </div>
             <div>
-              <label className="mb-1.5 block text-xs font-semibold text-[#9298A5]">
+              <label className="mb-1.5 block text-xs font-semibold text-[var(--text-secondary)]">
                 Area / Locality
               </label>
               <input
@@ -176,35 +349,21 @@ export function ProjectFormModal({
             </div>
           </div>
 
-          <div className="grid grid-cols-1 gap-4 sm:grid-cols-2">
-            <div>
-              <label className="mb-1.5 block text-xs font-semibold text-[#9298A5]">
-                Possession Date
-              </label>
-              <input
-                type="date"
-                required
-                value={possessionDate}
-                onChange={(e) => setPossessionDate(e.target.value)}
-                className="glass-input"
-              />
-            </div>
-            <div>
-              <label className="mb-1.5 block text-xs font-semibold text-[#9298A5]">
-                Cover Image URL (Optional)
-              </label>
-              <input
-                type="text"
-                value={coverImage}
-                onChange={(e) => setCoverImage(e.target.value)}
-                placeholder="/images/green-valley.svg or https://..."
-                className="glass-input"
-              />
-            </div>
+          <div>
+            <label className="mb-1.5 block text-xs font-semibold text-[var(--text-secondary)]">
+              Possession Date
+            </label>
+            <input
+              type="date"
+              required
+              value={possessionDate}
+              onChange={(e) => setPossessionDate(e.target.value)}
+              className="glass-input"
+            />
           </div>
 
           <div>
-            <label className="mb-1.5 block text-xs font-semibold text-[#9298A5]">
+            <label className="mb-1.5 block text-xs font-semibold text-[var(--text-secondary)]">
               Description
             </label>
             <textarea
@@ -218,18 +377,18 @@ export function ProjectFormModal({
             />
           </div>
 
-          <div className="flex items-center justify-end gap-3 border-t border-white/[0.08] pt-4">
+          <div className="flex items-center justify-end gap-3 border-t border-[var(--border-glass)] pt-4">
             <button
               type="button"
               onClick={onClose}
-              className="rounded-[12px] border border-white/[0.1] bg-white/[0.04] px-4 py-2 text-sm font-medium text-[#F5F6F8] transition-colors hover:bg-white/[0.08]"
+              className="rounded-[12px] border border-[var(--border-glass-strong)] bg-[var(--bg-glass)] px-4 py-2 text-sm font-medium text-[var(--text-primary)] transition-colors hover:bg-[var(--bg-glass-hover)]"
             >
               Cancel
             </button>
             <button
               type="submit"
-              disabled={saving}
-              className="rounded-[12px] bg-[#527BFF] px-4 py-2 text-sm font-semibold text-white transition-colors hover:bg-[#4169F0] disabled:opacity-50"
+              disabled={saving || uploading}
+              className="rounded-[12px] bg-[#16866A] px-4 py-2 text-sm font-semibold text-white transition-colors hover:bg-[#116B54] disabled:opacity-50"
             >
               {saving
                 ? "Saving..."
