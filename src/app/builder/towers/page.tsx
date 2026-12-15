@@ -72,22 +72,16 @@ export default function BuilderTowersPage() {
 
   return (
     <div className="space-y-6">
-      <div className="flex flex-wrap items-start justify-between gap-3">
-        <div>
-          <p className="text-xs font-semibold uppercase tracking-[0.12em] text-[#527BFF]">
-            Tower Infrastructure
-          </p>
-          <h1 className="mt-1 text-[28px] font-semibold tracking-tight text-[var(--text-primary)]">
-            Towers &amp; Inventory
-          </h1>
-          <p className="mt-1 text-sm text-[var(--text-secondary)]">
-            Inspect live tower-wise floor counts, unit availability, and jump directly into 3D or 2D inventory management.
-          </p>
-        </div>
-        <span className="inline-flex items-center gap-2 rounded-full border border-[#16866A]/30 bg-[#16866A]/10 px-3 py-1 text-xs font-semibold text-[#16866A]">
-          <span className="h-2 w-2 rounded-full bg-[#16866A] motion-safe:animate-pulse" />
-          Live · Auto-sync
-        </span>
+      <div>
+        <p className="text-xs font-semibold uppercase tracking-[0.12em] text-[#527BFF]">
+          Tower Infrastructure
+        </p>
+        <h1 className="mt-1 text-[28px] font-semibold tracking-tight text-[var(--text-primary)]">
+          Towers &amp; Inventory
+        </h1>
+        <p className="mt-1 text-sm text-[var(--text-secondary)]">
+          Inspect live tower-wise floor counts, unit availability, and jump directly into 3D or 2D inventory management.
+        </p>
       </div>
 
       {error && (

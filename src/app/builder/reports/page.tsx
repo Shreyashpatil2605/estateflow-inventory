@@ -171,10 +171,6 @@ export default function BuilderReportsPage() {
         </div>
 
         <div className="flex flex-wrap items-center gap-3">
-          <span className="inline-flex items-center gap-2 rounded-full border border-[#16866A]/30 bg-[#16866A]/10 px-3 py-1 text-xs font-semibold text-[#16866A]">
-            <span className="h-2 w-2 rounded-full bg-[#16866A] motion-safe:animate-pulse" />
-            Live · Auto-sync
-          </span>
           <select
             value={projectFilter}
             onChange={(e) => setProjectFilter(e.target.value)}

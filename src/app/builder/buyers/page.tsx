@@ -156,23 +156,16 @@ export default function BuilderBuyersPage() {
   return (
     <div className="space-y-6">
       {/* Header */}
-      <div className="flex flex-col justify-between gap-4 sm:flex-row sm:items-center">
-        <div>
-          <p className="text-xs font-semibold uppercase tracking-[0.12em] text-[#16866A]">
-            Buyer CRM
-          </p>
-          <h1 className="mt-1 text-[28px] font-semibold tracking-tight text-[var(--text-primary)]">
-            Buyers Directory
-          </h1>
-          <p className="mt-1 text-sm text-[var(--text-secondary)]">
-            Live registered buyers, active unit holds, and hold histories synced from PostgreSQL.
-          </p>
-        </div>
-
-        <span className="inline-flex items-center gap-2 self-start rounded-full border border-[#16866A]/30 bg-[#16866A]/10 px-3 py-1.5 text-xs font-semibold text-[#16866A]">
-          <span className="h-2 w-2 rounded-full bg-[#16866A] motion-safe:animate-pulse" />
-          Live · Auto-sync
-        </span>
+      <div>
+        <p className="text-xs font-semibold uppercase tracking-[0.12em] text-[#16866A]">
+          Buyer CRM
+        </p>
+        <h1 className="mt-1 text-[28px] font-semibold tracking-tight text-[var(--text-primary)]">
+          Buyers Directory
+        </h1>
+        <p className="mt-1 text-sm text-[var(--text-secondary)]">
+          Live registered buyers, active unit holds, and hold histories synced from PostgreSQL.
+        </p>
       </div>
 
       {error && (
