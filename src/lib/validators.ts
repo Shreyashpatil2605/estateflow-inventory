@@ -30,6 +30,14 @@ export const loginSchema = z.object({
   password: z.string().min(1, "Password is required"),
 });
 
+export const updateAccountSchema = z.object({
+  name: z
+    .string()
+    .trim()
+    .min(2, "Account name must be at least 2 characters")
+    .max(80, "Account name must be at most 80 characters"),
+});
+
 export const projectSchema = z.object({
   name: z
     .string()

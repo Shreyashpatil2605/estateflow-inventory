@@ -49,10 +49,15 @@ export function Navbar({ user, activeHoldCount, children }: NavbarProps) {
   const [liveHoldCount, setLiveHoldCount] = useState<number | undefined>(
     activeHoldCount
   );
+  const [liveName, setLiveName] = useState<string>(user.name);
 
   useEffect(() => {
     setLiveHoldCount(activeHoldCount);
   }, [activeHoldCount]);
+
+  useEffect(() => {
+    setLiveName(user.name);
+  }, [user.name]);
 
   useEffect(() => {
     setMobileOpen(false);
@@ -77,9 +82,17 @@ export function Navbar({ user, activeHoldCount, children }: NavbarProps) {
         setLiveHoldCount(custom.detail);
       }
     }
+    function onProfileUpdated(event: Event) {
+      const custom = event as CustomEvent<string>;
+      if (typeof custom.detail === "string" && custom.detail.trim()) {
+        setLiveName(custom.detail.trim());
+      }
+    }
     window.addEventListener("estateflow:holds-updated", onHoldsUpdated);
+    window.addEventListener("estateflow:profile-updated", onProfileUpdated);
     return () => {
       window.removeEventListener("estateflow:holds-updated", onHoldsUpdated);
+      window.removeEventListener("estateflow:profile-updated", onProfileUpdated);
     };
   }, []);
 
@@ -196,8 +209,10 @@ export function Navbar({ user, activeHoldCount, children }: NavbarProps) {
     return false;
   }
 
-  const initials = user.name
-    .split(" ")
+  const initials = liveName
+    .trim()
+    .split(/\s+/)
+    .filter(Boolean)
     .map((part) => part[0])
     .join("")
     .slice(0, 2)
@@ -309,7 +324,7 @@ export function Navbar({ user, activeHoldCount, children }: NavbarProps) {
               </div>
               <div className="min-w-0 flex-1">
                 <p className="truncate text-xs font-semibold text-[var(--text-primary)]">
-                  {user.name}
+                  {liveName}
                 </p>
                 <p className="truncate text-[11px] text-[var(--text-secondary)]">
                   {user.email}
@@ -487,7 +502,7 @@ export function Navbar({ user, activeHoldCount, children }: NavbarProps) {
                 </Link>
               )}
               <span className="hidden text-xs text-[var(--text-secondary)] md:inline">
-                {user.name}
+                {liveName}
               </span>
               <span className="rounded-full border border-[var(--border-glass-strong)] bg-[var(--bg-glass)] px-2.5 py-0.5 text-[11px] font-semibold tracking-wide text-[var(--text-secondary)]">
                 {user.role}

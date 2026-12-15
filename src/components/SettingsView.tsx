@@ -7,9 +7,11 @@ import {
   LogOut,
   Monitor,
   Moon,
+  Pencil,
   Shield,
   Sun,
   User,
+  X,
 } from "lucide-react";
 import { useTheme, type ThemeMode } from "@/components/ThemeProvider";
 import type { Role } from "@/types/inventory";
@@ -25,6 +27,11 @@ export function SettingsView() {
   const router = useRouter();
   const { theme, setTheme } = useTheme();
   const [account, setAccount] = useState<AccountProfile | null>(null);
+  const [editingName, setEditingName] = useState(false);
+  const [nameDraft, setNameDraft] = useState("");
+  const [savingName, setSavingName] = useState(false);
+  const [nameError, setNameError] = useState<string | null>(null);
+  const [nameSuccess, setNameSuccess] = useState<string | null>(null);
   const [confirmLogoutOpen, setConfirmLogoutOpen] = useState(false);
   const [loggingOut, setLoggingOut] = useState(false);
 
@@ -32,10 +39,72 @@ export function SettingsView() {
     fetch("/api/auth/me")
       .then((res) => (res.ok ? res.json() : null))
       .then((json) => {
-        if (json?.user) setAccount(json.user);
+        if (json?.user) {
+          setAccount(json.user);
+          setNameDraft(json.user.name);
+        }
       })
       .catch(() => {});
   }, []);
+
+  function startEditingName() {
+    if (!account) return;
+    setNameDraft(account.name);
+    setNameError(null);
+    setNameSuccess(null);
+    setEditingName(true);
+  }
+
+  function cancelEditingName() {
+    setEditingName(false);
+    setNameError(null);
+    if (account) setNameDraft(account.name);
+  }
+
+  async function handleSaveAccountName(e: React.FormEvent) {
+    e.preventDefault();
+    const trimmed = nameDraft.trim();
+    if (trimmed.length < 2) {
+      setNameError("Account name must be at least 2 characters.");
+      return;
+    }
+    if (trimmed.length > 80) {
+      setNameError("Account name must be at most 80 characters.");
+      return;
+    }
+
+    setSavingName(true);
+    setNameError(null);
+    setNameSuccess(null);
+    try {
+      const res = await fetch("/api/auth/me", {
+        method: "PATCH",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify({ name: trimmed }),
+      });
+      const json = await res.json();
+      if (!res.ok) {
+        setNameError(json?.error || "Failed to update account name.");
+        return;
+      }
+      if (json?.user) {
+        setAccount(json.user);
+        setNameDraft(json.user.name);
+        setEditingName(false);
+        setNameSuccess("Company / Account name updated.");
+        window.dispatchEvent(
+          new CustomEvent("estateflow:profile-updated", {
+            detail: json.user.name,
+          })
+        );
+        router.refresh();
+      }
+    } catch {
+      setNameError("Network error while updating account name.");
+    } finally {
+      setSavingName(false);
+    }
+  }
 
   useEffect(() => {
     if (!confirmLogoutOpen) return;
@@ -203,12 +272,72 @@ export function SettingsView() {
 
         <div className="mt-5 grid grid-cols-1 gap-4 sm:grid-cols-3">
           <div className="rounded-[14px] border border-[var(--border-glass)] bg-[var(--bg-glass)] p-4">
-            <p className="text-xs font-medium text-[var(--text-secondary)]">
-              Company / Account Name
-            </p>
-            <p className="mt-1.5 text-sm font-semibold text-[var(--text-primary)]">
-              {account?.name ?? "Loading..."}
-            </p>
+            <div className="flex items-center justify-between gap-2">
+              <p className="text-xs font-medium text-[var(--text-secondary)]">
+                Company / Account Name
+              </p>
+              {account && !editingName && (
+                <button
+                  type="button"
+                  onClick={startEditingName}
+                  className="inline-flex items-center gap-1 rounded-lg border border-[var(--border-glass)] bg-[var(--bg-surface)] px-2 py-1 text-[11px] font-medium text-[var(--text-secondary)] transition-colors hover:border-[#527BFF]/40 hover:text-[var(--text-primary)]"
+                >
+                  <Pencil className="h-3 w-3" />
+                  Edit
+                </button>
+              )}
+            </div>
+
+            {editingName ? (
+              <form onSubmit={handleSaveAccountName} className="mt-2 space-y-2">
+                <input
+                  type="text"
+                  value={nameDraft}
+                  onChange={(e) => setNameDraft(e.target.value)}
+                  onKeyDown={(e) => {
+                    if (e.key === "Escape") {
+                      e.preventDefault();
+                      cancelEditingName();
+                    }
+                  }}
+                  aria-label="Company / Account Name"
+                  maxLength={80}
+                  autoFocus
+                  className="w-full rounded-[10px] border border-[var(--border-glass-strong)] bg-[var(--bg-surface)] px-3 py-1.5 text-sm font-medium text-[var(--text-primary)] outline-none focus:border-[#527BFF] focus:ring-2 focus:ring-[#527BFF]/25"
+                />
+                {nameError && (
+                  <p className="text-xs text-rose-400">{nameError}</p>
+                )}
+                <div className="flex items-center gap-2">
+                  <button
+                    type="submit"
+                    disabled={savingName}
+                    className="inline-flex items-center gap-1 rounded-[9px] bg-[#527BFF] px-3 py-1.5 text-xs font-semibold text-white transition-colors hover:bg-[#4169EE] disabled:opacity-50"
+                  >
+                    <Check className="h-3.5 w-3.5" />
+                    {savingName ? "Saving..." : "Save"}
+                  </button>
+                  <button
+                    type="button"
+                    onClick={cancelEditingName}
+                    disabled={savingName}
+                    className="inline-flex items-center gap-1 rounded-[9px] border border-[var(--border-glass)] bg-[var(--bg-surface)] px-2.5 py-1.5 text-xs font-medium text-[var(--text-secondary)] hover:text-[var(--text-primary)] disabled:opacity-50"
+                  >
+                    <X className="h-3.5 w-3.5" />
+                    Cancel
+                  </button>
+                </div>
+              </form>
+            ) : (
+              <>
+                <p className="mt-1.5 text-sm font-semibold text-[var(--text-primary)]">
+                  {account?.name ?? "Loading..."}
+                </p>
+                {nameSuccess && (
+                  <p className="mt-1.5 text-xs text-emerald-400">{nameSuccess}</p>
+                )}
+              </>
+            )}
           </div>
 
           <div className="rounded-[14px] border border-[var(--border-glass)] bg-[var(--bg-glass)] p-4">
