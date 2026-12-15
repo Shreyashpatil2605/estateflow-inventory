@@ -68,6 +68,7 @@ export interface UnitItem {
   activeHold?: {
     id: string;
     heldAt: string;
+    expiresAt?: string;
     buyerName: string;
     buyerEmail: string;
   } | null;
@@ -77,6 +78,7 @@ export interface BuyerHoldItem {
   id: string;
   status: string;
   heldAt: string;
+  expiresAt: string;
   unit: {
     id: string;
     unitNumber: string;

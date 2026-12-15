@@ -3,6 +3,33 @@ import { prisma } from "@/lib/prisma";
 import { ApiError } from "@/lib/api-response";
 
 export const MAX_ACTIVE_HOLDS_PER_BUYER = 2;
+export const HOLD_DURATION_HOURS = 24;
+export const HOLD_DURATION_MS = HOLD_DURATION_HOURS * 60 * 60 * 1000;
+
+/**
+ * Atomically releases all ACTIVE holds whose expiresAt timestamp has passed,
+ * returning any corresponding ON_HOLD units back to AVAILABLE.
+ */
+export async function releaseExpiredHolds(): Promise<number> {
+  const releasedCount = await prisma.$executeRaw`
+    WITH expired AS (
+      UPDATE "UnitHold"
+      SET status = 'RELEASED',
+          "releasedAt" = NOW(),
+          "updatedAt" = NOW()
+      WHERE status = 'ACTIVE'
+        AND "expiresAt" <= NOW()
+      RETURNING "unitId"
+    )
+    UPDATE "Unit" u
+    SET status = 'AVAILABLE',
+        "updatedAt" = NOW()
+    FROM expired
+    WHERE u.id = expired."unitId"
+      AND u.status = 'ON_HOLD'
+  `;
+  return Number(releasedCount);
+}
 
 /**
  * Atomically places a hold on an AVAILABLE unit for a buyer.
@@ -16,6 +43,8 @@ export const MAX_ACTIVE_HOLDS_PER_BUYER = 2;
  *    on UnitHold(unitId) WHERE status = 'ACTIVE'.
  */
 export async function holdUnitForBuyer(unitId: string, buyerId: string) {
+  await releaseExpiredHolds();
+
   return prisma.$transaction(
     async (tx) => {
       // Lock buyer row first (consistent lock order: User -> Unit)
@@ -56,18 +85,25 @@ export async function holdUnitForBuyer(unitId: string, buyerId: string) {
       if (unit.status === "ON_HOLD") {
         const existingHold = await tx.unitHold.findFirst({
           where: { unitId, status: "ACTIVE" },
-          select: { buyerId: true },
+          select: { id: true, buyerId: true, expiresAt: true },
         });
-        if (existingHold?.buyerId === buyerId) {
+        if (existingHold && existingHold.expiresAt <= new Date()) {
+          await tx.unitHold.update({
+            where: { id: existingHold.id },
+            data: { status: "RELEASED", releasedAt: new Date() },
+          });
+        } else {
+          if (existingHold?.buyerId === buyerId) {
+            throw new ApiError(
+              409,
+              `You already hold unit ${unit.unitNumber}.`
+            );
+          }
           throw new ApiError(
             409,
-            `You already hold unit ${unit.unitNumber}.`
+            `Unit ${unit.unitNumber} is currently on hold by another buyer.`
           );
         }
-        throw new ApiError(
-          409,
-          `Unit ${unit.unitNumber} is currently on hold by another buyer.`
-        );
       }
 
       // Enforce maximum 2 simultaneous holds atomically under User row lock
@@ -90,6 +126,7 @@ export async function holdUnitForBuyer(unitId: string, buyerId: string) {
           unitId,
           buyerId,
           status: "ACTIVE",
+          expiresAt: new Date(Date.now() + HOLD_DURATION_MS),
         },
       });
 

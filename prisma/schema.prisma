@@ -113,6 +113,7 @@ model UnitHold {
   buyerId    String
   status     HoldStatus @default(ACTIVE)
   heldAt     DateTime   @default(now())
+  expiresAt  DateTime
   releasedAt DateTime?
   unit       Unit       @relation(fields: [unitId], references: [id], onDelete: Cascade)
   buyer      User       @relation("BuyerHolds", fields: [buyerId], references: [id], onDelete: Cascade)
@@ -121,4 +122,5 @@ model UnitHold {
 
   @@index([buyerId, status])
   @@index([unitId, status])
+  @@index([status, expiresAt])
 }

@@ -166,12 +166,15 @@ async function main() {
     }
   }
 
+  const defaultHoldExpiry = new Date(Date.now() + 24 * 60 * 60 * 1000);
+
   for (const unitId of heldUnitIdsForPrimaryBuyer) {
     await prisma.unitHold.create({
       data: {
         unitId,
         buyerId: buyer.id,
         status: "ACTIVE",
+        expiresAt: defaultHoldExpiry,
       },
     });
   }
@@ -182,6 +185,7 @@ async function main() {
         unitId,
         buyerId: secondaryBuyer.id,
         status: "ACTIVE",
+        expiresAt: defaultHoldExpiry,
       },
     });
   }

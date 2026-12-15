@@ -3,6 +3,7 @@ import { prisma } from "@/lib/prisma";
 import { requireSession } from "@/lib/auth";
 import { calculatePricePerSqFt } from "@/lib/format";
 import { ApiError, handleApiError } from "@/lib/api-response";
+import { releaseExpiredHolds } from "@/lib/hold-service";
 
 interface RouteParams {
   params: Promise<{ towerId: string }>;
@@ -12,6 +13,8 @@ export async function GET(req: NextRequest, { params }: RouteParams) {
   try {
     const session = await requireSession(req);
     const { towerId } = await params;
+
+    await releaseExpiredHolds();
 
     const tower = await prisma.tower.findUnique({
       where: { id: towerId },
@@ -34,6 +37,7 @@ export async function GET(req: NextRequest, { params }: RouteParams) {
                 id: true,
                 buyerId: true,
                 heldAt: true,
+                expiresAt: true,
                 buyer: {
                   select: { name: true, email: true },
                 },
@@ -81,6 +85,7 @@ export async function GET(req: NextRequest, { params }: RouteParams) {
             ? {
                 id: activeHold.id,
                 heldAt: activeHold.heldAt,
+                expiresAt: activeHold.expiresAt,
                 buyerName: activeHold.buyer.name,
                 buyerEmail: activeHold.buyer.email,
               }

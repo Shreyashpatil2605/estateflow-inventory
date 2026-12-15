@@ -2,12 +2,16 @@ import { NextRequest, NextResponse } from "next/server";
 import { prisma } from "@/lib/prisma";
 import { requireRole } from "@/lib/auth";
 import { calculatePricePerSqFt } from "@/lib/format";
-import { MAX_ACTIVE_HOLDS_PER_BUYER } from "@/lib/hold-service";
+import {
+  MAX_ACTIVE_HOLDS_PER_BUYER,
+  releaseExpiredHolds,
+} from "@/lib/hold-service";
 import { handleApiError } from "@/lib/api-response";
 
 export async function GET(req: NextRequest) {
   try {
     const session = await requireRole("BUYER", req);
+    const expiredReleasedCount = await releaseExpiredHolds();
 
     const activeHolds = await prisma.unitHold.findMany({
       where: {
@@ -42,6 +46,7 @@ export async function GET(req: NextRequest) {
         id: hold.id,
         status: hold.status,
         heldAt: hold.heldAt,
+        expiresAt: hold.expiresAt,
         unit: {
           id: hold.unit.id,
           unitNumber: hold.unit.unitNumber,
@@ -67,6 +72,7 @@ export async function GET(req: NextRequest) {
       holds: formatted,
       activeCount: formatted.length,
       maxAllowed: MAX_ACTIVE_HOLDS_PER_BUYER,
+      expiredReleasedCount,
     });
   } catch (error) {
     return handleApiError(error);

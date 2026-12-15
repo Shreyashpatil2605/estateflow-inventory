@@ -4,6 +4,7 @@ import { requireSession, requireRole } from "@/lib/auth";
 import { unitUpdateSchema } from "@/lib/validators";
 import { calculatePricePerSqFt } from "@/lib/format";
 import { ApiError, handleApiError } from "@/lib/api-response";
+import { releaseExpiredHolds } from "@/lib/hold-service";
 
 interface RouteParams {
   params: Promise<{ unitId: string }>;
@@ -13,6 +14,8 @@ export async function GET(req: NextRequest, { params }: RouteParams) {
   try {
     const session = await requireSession(req);
     const { unitId } = await params;
+
+    await releaseExpiredHolds();
 
     const unit = await prisma.unit.findUnique({
       where: { id: unitId },
@@ -36,6 +39,7 @@ export async function GET(req: NextRequest, { params }: RouteParams) {
             id: true,
             buyerId: true,
             heldAt: true,
+            expiresAt: true,
             buyer: {
               select: { name: true, email: true },
             },
@@ -89,6 +93,7 @@ export async function GET(req: NextRequest, { params }: RouteParams) {
             ? {
                 id: activeHold.id,
                 heldAt: activeHold.heldAt,
+                expiresAt: activeHold.expiresAt,
                 buyerName: activeHold.buyer.name,
                 buyerEmail: activeHold.buyer.email,
               }

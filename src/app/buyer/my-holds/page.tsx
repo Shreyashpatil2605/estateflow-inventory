@@ -2,11 +2,12 @@
 
 import Link from "next/link";
 import { useRouter } from "next/navigation";
-import { useCallback, useEffect, useState } from "react";
+import { useCallback, useEffect, useRef, useState } from "react";
 import {
   BookmarkCheck,
   BookmarkMinus,
   Building2,
+  Clock,
   MapPin,
   ArrowRight,
   AlertCircle,
@@ -20,6 +21,25 @@ import {
 } from "@/lib/format";
 import type { BuyerHoldItem } from "@/types/inventory";
 
+function getHoldCountdown(expiresAtIso: string, nowMs: number | null) {
+  if (nowMs === null) {
+    return { label: "24h Hold", expired: false, urgent: false };
+  }
+  const diffMs = new Date(expiresAtIso).getTime() - nowMs;
+  if (diffMs <= 0) {
+    return { label: "Expired — releasing...", expired: true, urgent: true };
+  }
+  const totalSeconds = Math.floor(diffMs / 1000);
+  const hours = Math.floor(totalSeconds / 3600);
+  const minutes = Math.floor((totalSeconds % 3600) / 60);
+  const seconds = totalSeconds % 60;
+  return {
+    label: `Expires in ${hours}h ${String(minutes).padStart(2, "0")}m ${String(seconds).padStart(2, "0")}s`,
+    expired: false,
+    urgent: diffMs < 2 * 60 * 60 * 1000,
+  };
+}
+
 export default function MyHoldsPage() {
   const router = useRouter();
   const [holds, setHolds] = useState<BuyerHoldItem[]>([]);
@@ -28,8 +48,10 @@ export default function MyHoldsPage() {
   const [releasingId, setReleasingId] = useState<string | null>(null);
   const [error, setError] = useState<string | null>(null);
   const [success, setSuccess] = useState<string | null>(null);
+  const [nowMs, setNowMs] = useState<number | null>(null);
+  const autoReleasingRef = useRef(false);
 
-  const loadHolds = useCallback(async () => {
+  const loadHolds = useCallback(async (fromExpiration = false) => {
     setLoading(true);
     setError(null);
     try {
@@ -41,6 +63,12 @@ export default function MyHoldsPage() {
       }
       setHolds(json.holds);
       setMaxAllowed(json.maxAllowed ?? 2);
+      if (json.expiredReleasedCount > 0 || fromExpiration) {
+        setSuccess(
+          "An expired hold was automatically released and returned to Available."
+        );
+        router.refresh();
+      }
       window.dispatchEvent(
         new CustomEvent("estateflow:holds-updated", {
           detail: json.activeCount ?? json.holds?.length ?? 0,
@@ -51,11 +79,32 @@ export default function MyHoldsPage() {
     } finally {
       setLoading(false);
     }
-  }, []);
+  }, [router]);
 
   useEffect(() => {
     loadHolds();
   }, [loadHolds]);
+
+  useEffect(() => {
+    setNowMs(Date.now());
+    const interval = window.setInterval(() => {
+      setNowMs(Date.now());
+    }, 1000);
+    return () => window.clearInterval(interval);
+  }, []);
+
+  useEffect(() => {
+    if (nowMs === null || loading || autoReleasingRef.current) return;
+    const hasExpired = holds.some(
+      (h) => new Date(h.expiresAt).getTime() <= nowMs
+    );
+    if (!hasExpired) return;
+
+    autoReleasingRef.current = true;
+    loadHolds(true).finally(() => {
+      autoReleasingRef.current = false;
+    });
+  }, [nowMs, holds, loading, loadHolds]);
 
   async function handleRelease(unitId: string, unitNumber: string) {
     setReleasingId(unitId);
@@ -160,7 +209,9 @@ export default function MyHoldsPage() {
         </div>
       ) : (
         <div className="grid grid-cols-1 gap-6 md:grid-cols-2">
-          {holds.map((hold) => (
+          {holds.map((hold) => {
+            const countdown = getHoldCountdown(hold.expiresAt, nowMs);
+            return (
             <div
               key={hold.id}
               className="flex flex-col justify-between rounded-[20px] border border-white/[0.09] bg-[#121419]/90 p-6 backdrop-blur-md transition-colors hover:border-white/[0.18]"
@@ -184,8 +235,16 @@ export default function MyHoldsPage() {
                     </p>
                   </div>
 
-                  <span className="rounded-full border border-amber-500/30 bg-amber-500/12 px-2.5 py-1 text-xs font-semibold text-amber-300">
-                    Hold {hold.status}
+                  <span
+                    className={`inline-flex items-center gap-1.5 rounded-full border px-2.5 py-1 text-xs font-semibold tabular-nums ${
+                      countdown.urgent
+                        ? "border-rose-500/35 bg-rose-500/15 text-rose-300"
+                        : "border-amber-500/30 bg-amber-500/12 text-amber-300"
+                    }`}
+                    title={`Expires on ${formatDate(hold.expiresAt)}`}
+                  >
+                    <Clock className="h-3.5 w-3.5 shrink-0" />
+                    {countdown.label}
                   </span>
                 </div>
 
@@ -264,7 +323,8 @@ export default function MyHoldsPage() {
                 </div>
               </div>
             </div>
-          ))}
+            );
+          })}
         </div>
       )}
     </div>

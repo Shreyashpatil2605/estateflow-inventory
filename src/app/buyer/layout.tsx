@@ -1,6 +1,7 @@
 import { redirect } from "next/navigation";
 import { getSession } from "@/lib/auth";
 import { prisma } from "@/lib/prisma";
+import { releaseExpiredHolds } from "@/lib/hold-service";
 import { Navbar } from "@/components/Navbar";
 
 export const dynamic = "force-dynamic";
@@ -17,6 +18,8 @@ export default async function BuyerLayout({
   if (session.role !== "BUYER") {
     redirect("/builder");
   }
+
+  await releaseExpiredHolds();
 
   const activeHoldCount = await prisma.unitHold.count({
     where: {
