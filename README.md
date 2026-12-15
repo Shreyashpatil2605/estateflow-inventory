@@ -1,4 +1,8 @@
 # EstateFlow — Real Estate Builder & Unit Inventory Management
+<img width="2000" height="1600" alt="Untitled design (1)" src="https://github.com/user-attachments/assets/8a9f9158-81f8-4d85-893f-8dbc94b1cf69" />
+
+
+
 
 EstateFlow is a full-stack **Real Estate Builder Project Management & Unit Inventory Management** SaaS platform built with **Next.js (App Router)**, **TypeScript**, **Tailwind CSS**, **React Three Fiber (Three.js)**, **PostgreSQL**, and **Prisma ORM**.
 
