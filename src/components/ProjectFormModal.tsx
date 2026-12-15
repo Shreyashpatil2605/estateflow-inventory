@@ -93,13 +93,28 @@ export function ProjectFormModal({
         method: "POST",
         body: formData,
       });
-      const json = await res.json();
+      const rawText = await res.text();
+      let json: { url?: string; error?: string } = {};
+      if (rawText) {
+        try {
+          json = JSON.parse(rawText) as { url?: string; error?: string };
+        } catch {
+          json = {};
+        }
+      }
       if (!res.ok) {
-        setError(json?.error || "Failed to upload project image.");
+        setError(
+          json.error ||
+            `Failed to upload project image (HTTP ${res.status}${
+              res.status === 413 ? ": image exceeds server payload limit" : ""
+            }).`
+        );
         return;
       }
-      if (json?.url) {
+      if (json.url) {
         setCoverImage(json.url);
+      } else {
+        setError("Upload succeeded but server did not return an image URL.");
       }
     } catch {
       setError("Network error while uploading building image.");
