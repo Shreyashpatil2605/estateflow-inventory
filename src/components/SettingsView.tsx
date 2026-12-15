@@ -4,6 +4,9 @@ import { useEffect, useState } from "react";
 import { useRouter } from "next/navigation";
 import {
   Check,
+  Eye,
+  EyeOff,
+  Lock,
   LogOut,
   Monitor,
   Moon,
@@ -32,6 +35,15 @@ export function SettingsView() {
   const [savingName, setSavingName] = useState(false);
   const [nameError, setNameError] = useState<string | null>(null);
   const [nameSuccess, setNameSuccess] = useState<string | null>(null);
+  const [currentPassword, setCurrentPassword] = useState("");
+  const [newPassword, setNewPassword] = useState("");
+  const [confirmPassword, setConfirmPassword] = useState("");
+  const [showCurrentPassword, setShowCurrentPassword] = useState(false);
+  const [showNewPassword, setShowNewPassword] = useState(false);
+  const [showConfirmPassword, setShowConfirmPassword] = useState(false);
+  const [savingPassword, setSavingPassword] = useState(false);
+  const [passwordError, setPasswordError] = useState<string | null>(null);
+  const [passwordSuccess, setPasswordSuccess] = useState<string | null>(null);
   const [confirmLogoutOpen, setConfirmLogoutOpen] = useState(false);
   const [loggingOut, setLoggingOut] = useState(false);
 
@@ -103,6 +115,55 @@ export function SettingsView() {
       setNameError("Network error while updating account name.");
     } finally {
       setSavingName(false);
+    }
+  }
+
+  async function handleChangePassword(e: React.FormEvent) {
+    e.preventDefault();
+    setPasswordError(null);
+    setPasswordSuccess(null);
+
+    if (!currentPassword) {
+      setPasswordError("Current password is required.");
+      return;
+    }
+    if (newPassword.length < 6) {
+      setPasswordError("New password must be at least 6 characters.");
+      return;
+    }
+    if (newPassword !== confirmPassword) {
+      setPasswordError("New passwords do not match.");
+      return;
+    }
+    if (currentPassword === newPassword) {
+      setPasswordError("New password must be different from your current password.");
+      return;
+    }
+
+    setSavingPassword(true);
+    try {
+      const res = await fetch("/api/auth/change-password", {
+        method: "POST",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify({
+          currentPassword,
+          newPassword,
+          confirmPassword,
+        }),
+      });
+      const json = await res.json();
+      if (!res.ok) {
+        setPasswordError(json?.error || "Failed to update password.");
+        return;
+      }
+      setCurrentPassword("");
+      setNewPassword("");
+      setConfirmPassword("");
+      setPasswordSuccess(json?.message || "Password updated successfully.");
+    } catch {
+      setPasswordError("Network error while updating password.");
+    } finally {
+      setSavingPassword(false);
     }
   }
 
@@ -357,6 +418,143 @@ export function SettingsView() {
               {account?.role ?? "—"}
             </p>
           </div>
+        </div>
+
+        {/* Change Password Form */}
+        <div className="mt-5 rounded-[14px] border border-[var(--border-glass)] bg-[var(--bg-glass)] p-5">
+          <div className="flex items-center gap-2">
+            <Lock className="h-4 w-4 text-[#527BFF]" />
+            <div>
+              <h3 className="text-sm font-semibold text-[var(--text-primary)]">
+                Change Password
+              </h3>
+              <p className="text-xs text-[var(--text-secondary)]">
+                Verify your current password to set a new password (minimum 6 characters).
+              </p>
+            </div>
+          </div>
+
+          <form onSubmit={handleChangePassword} className="mt-4 space-y-4">
+            <div className="grid grid-cols-1 gap-4 md:grid-cols-3">
+              <div>
+                <label
+                  htmlFor="current-password"
+                  className="block text-xs font-medium text-[var(--text-secondary)]"
+                >
+                  Current Password
+                </label>
+                <div className="relative mt-1.5">
+                  <input
+                    id="current-password"
+                    type={showCurrentPassword ? "text" : "password"}
+                    value={currentPassword}
+                    onChange={(e) => setCurrentPassword(e.target.value)}
+                    autoComplete="current-password"
+                    placeholder="Enter current password"
+                    className="w-full rounded-[10px] border border-[var(--border-glass-strong)] bg-[var(--bg-surface)] py-2 pl-3 pr-9 text-sm text-[var(--text-primary)] outline-none focus:border-[#527BFF] focus:ring-2 focus:ring-[#527BFF]/25"
+                  />
+                  <button
+                    type="button"
+                    onClick={() => setShowCurrentPassword((prev) => !prev)}
+                    aria-label={showCurrentPassword ? "Hide current password" : "Show current password"}
+                    className="absolute right-2.5 top-1/2 -translate-y-1/2 text-[var(--text-secondary)] hover:text-[var(--text-primary)]"
+                  >
+                    {showCurrentPassword ? (
+                      <EyeOff className="h-4 w-4" />
+                    ) : (
+                      <Eye className="h-4 w-4" />
+                    )}
+                  </button>
+                </div>
+              </div>
+
+              <div>
+                <label
+                  htmlFor="new-password"
+                  className="block text-xs font-medium text-[var(--text-secondary)]"
+                >
+                  New Password
+                </label>
+                <div className="relative mt-1.5">
+                  <input
+                    id="new-password"
+                    type={showNewPassword ? "text" : "password"}
+                    value={newPassword}
+                    onChange={(e) => setNewPassword(e.target.value)}
+                    autoComplete="new-password"
+                    placeholder="At least 6 characters"
+                    className="w-full rounded-[10px] border border-[var(--border-glass-strong)] bg-[var(--bg-surface)] py-2 pl-3 pr-9 text-sm text-[var(--text-primary)] outline-none focus:border-[#527BFF] focus:ring-2 focus:ring-[#527BFF]/25"
+                  />
+                  <button
+                    type="button"
+                    onClick={() => setShowNewPassword((prev) => !prev)}
+                    aria-label={showNewPassword ? "Hide new password" : "Show new password"}
+                    className="absolute right-2.5 top-1/2 -translate-y-1/2 text-[var(--text-secondary)] hover:text-[var(--text-primary)]"
+                  >
+                    {showNewPassword ? (
+                      <EyeOff className="h-4 w-4" />
+                    ) : (
+                      <Eye className="h-4 w-4" />
+                    )}
+                  </button>
+                </div>
+              </div>
+
+              <div>
+                <label
+                  htmlFor="confirm-password"
+                  className="block text-xs font-medium text-[var(--text-secondary)]"
+                >
+                  Confirm New Password
+                </label>
+                <div className="relative mt-1.5">
+                  <input
+                    id="confirm-password"
+                    type={showConfirmPassword ? "text" : "password"}
+                    value={confirmPassword}
+                    onChange={(e) => setConfirmPassword(e.target.value)}
+                    autoComplete="new-password"
+                    placeholder="Re-enter new password"
+                    className="w-full rounded-[10px] border border-[var(--border-glass-strong)] bg-[var(--bg-surface)] py-2 pl-3 pr-9 text-sm text-[var(--text-primary)] outline-none focus:border-[#527BFF] focus:ring-2 focus:ring-[#527BFF]/25"
+                  />
+                  <button
+                    type="button"
+                    onClick={() => setShowConfirmPassword((prev) => !prev)}
+                    aria-label={showConfirmPassword ? "Hide confirm password" : "Show confirm password"}
+                    className="absolute right-2.5 top-1/2 -translate-y-1/2 text-[var(--text-secondary)] hover:text-[var(--text-primary)]"
+                  >
+                    {showConfirmPassword ? (
+                      <EyeOff className="h-4 w-4" />
+                    ) : (
+                      <Eye className="h-4 w-4" />
+                    )}
+                  </button>
+                </div>
+              </div>
+            </div>
+
+            {passwordError && (
+              <p className="text-xs font-medium text-rose-400" role="alert">
+                {passwordError}
+              </p>
+            )}
+            {passwordSuccess && (
+              <p className="text-xs font-medium text-emerald-400" role="status">
+                {passwordSuccess}
+              </p>
+            )}
+
+            <div className="flex justify-end">
+              <button
+                type="submit"
+                disabled={savingPassword}
+                className="inline-flex items-center gap-1.5 rounded-[11px] bg-[#527BFF] px-4 py-2 text-xs font-semibold text-white transition-colors hover:bg-[#4169EE] disabled:opacity-50"
+              >
+                <Lock className="h-3.5 w-3.5" />
+                {savingPassword ? "Updating Password..." : "Update Password"}
+              </button>
+            </div>
+          </form>
         </div>
       </section>
 
