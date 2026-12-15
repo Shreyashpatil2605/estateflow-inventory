@@ -1,78 +1,147 @@
 "use client";
 
-import { useEffect, useMemo, useState } from "react";
+import { useCallback, useEffect, useMemo, useState } from "react";
 import {
+  AlertCircle,
   BookmarkCheck,
   Calendar,
   Eye,
-  Info,
   Mail,
-  Phone,
   Search,
   UserCheck,
   Users,
   X,
 } from "lucide-react";
-import {
-  DEMO_BUYERS,
-  type DemoBuyerRecord,
-  type DemoBuyerStatus,
-} from "@/lib/demo-records";
-import { formatDate } from "@/lib/format";
+import { useLivePolling } from "@/hooks/useLivePolling";
+import { formatCompactCurrency, formatDate } from "@/lib/format";
 import type { ProjectSummary } from "@/types/inventory";
 
+type LiveBuyerStatus = "HOLDING" | "ACTIVE" | "INACTIVE";
+
+interface BuyerHoldHistoryItem {
+  id: string;
+  unitNumber: string;
+  bhk: number;
+  price: number;
+  projectName: string;
+  towerName: string;
+  status: string;
+  heldAt: string;
+  expiresAt: string;
+  releasedAt: string | null;
+}
+
+interface LiveBuyerRecord {
+  id: string;
+  name: string;
+  email: string;
+  assignedProject: string;
+  unitsOnHold: number;
+  totalHoldsPlaced: number;
+  registrationDate: string;
+  status: LiveBuyerStatus;
+  holdHistory: BuyerHoldHistoryItem[];
+}
+
+interface BuyerStats {
+  total: number;
+  active: number;
+  withHolds: number;
+  registeredThisMonth: number;
+}
+
 const BUYER_STATUS_STYLE: Record<
-  DemoBuyerStatus,
+  LiveBuyerStatus,
   { label: string; badgeClass: string }
 > = {
   HOLDING: {
     label: "Holding",
-    badgeClass: "border-amber-500/30 bg-amber-500/12 text-amber-300",
+    badgeClass: "border-[#E8AC42]/40 bg-[#E8AC42]/15 text-[#A16B0B] dark:text-amber-300",
   },
   ACTIVE: {
     label: "Active",
-    badgeClass: "border-emerald-500/30 bg-emerald-500/12 text-emerald-300",
+    badgeClass: "border-[#16866A]/30 bg-[#16866A]/12 text-[#16866A] dark:text-emerald-300",
   },
   INACTIVE: {
     label: "Inactive",
-    badgeClass: "border-white/[0.12] bg-white/[0.05] text-[#9298A5]",
+    badgeClass: "border-[var(--border-glass-strong)] bg-[var(--bg-glass)] text-[var(--text-secondary)]",
   },
 };
 
 export default function BuilderBuyersPage() {
+  const [buyers, setBuyers] = useState<LiveBuyerRecord[]>([]);
+  const [stats, setStats] = useState<BuyerStats>({
+    total: 0,
+    active: 0,
+    withHolds: 0,
+    registeredThisMonth: 0,
+  });
   const [projects, setProjects] = useState<ProjectSummary[]>([]);
+  const [loading, setLoading] = useState(true);
+  const [error, setError] = useState<string | null>(null);
   const [search, setSearch] = useState("");
   const [projectFilter, setProjectFilter] = useState("ALL");
-  const [statusFilter, setStatusFilter] = useState<DemoBuyerStatus | "ALL">("ALL");
-  const [selectedBuyer, setSelectedBuyer] = useState<DemoBuyerRecord | null>(null);
+  const [statusFilter, setStatusFilter] = useState<LiveBuyerStatus | "ALL">("ALL");
+  const [selectedBuyerId, setSelectedBuyerId] = useState<string | null>(null);
 
-  useEffect(() => {
-    fetch("/api/projects")
-      .then((res) => (res.ok ? res.json() : null))
-      .then((json) => {
-        if (json?.projects) setProjects(json.projects);
-      })
-      .catch(() => {});
+  const loadBuyers = useCallback(async (background = false) => {
+    if (!background) setLoading(true);
+    try {
+      const [bRes, pRes] = await Promise.all([
+        fetch("/api/builder/buyers", { cache: "no-store" }),
+        fetch("/api/projects", { cache: "no-store" }),
+      ]);
+      const bJson = await bRes.json();
+      const pJson = pRes.ok ? await pRes.json() : null;
+      if (!bRes.ok) {
+        if (!background) setError(bJson.error || "Failed to load buyers.");
+        return;
+      }
+      setError(null);
+      setBuyers(bJson.buyers ?? []);
+      if (bJson.stats) setStats(bJson.stats);
+      if (pJson?.projects) setProjects(pJson.projects);
+    } catch {
+      if (!background) setError("Network error while loading buyers.");
+    } finally {
+      if (!background) setLoading(false);
+    }
   }, []);
 
   useEffect(() => {
-    if (!selectedBuyer) return;
+    void loadBuyers(false);
+  }, [loadBuyers]);
+
+  useLivePolling(() => loadBuyers(true), 10000);
+
+  const selectedBuyer = useMemo(
+    () => buyers.find((b) => b.id === selectedBuyerId) ?? null,
+    [buyers, selectedBuyerId]
+  );
+
+  useEffect(() => {
+    if (!selectedBuyerId) return;
     function onKeyDown(e: KeyboardEvent) {
-      if (e.key === "Escape") setSelectedBuyer(null);
+      if (e.key === "Escape") setSelectedBuyerId(null);
     }
     window.addEventListener("keydown", onKeyDown);
     return () => window.removeEventListener("keydown", onKeyDown);
-  }, [selectedBuyer]);
+  }, [selectedBuyerId]);
 
   const projectOptions = useMemo(() => {
-    const set = new Set<string>(DEMO_BUYERS.map((b) => b.assignedProject));
+    const set = new Set<string>();
     for (const p of projects) set.add(p.name);
+    for (const b of buyers) {
+      if (b.assignedProject && b.assignedProject !== "No Project Yet") {
+        set.add(b.assignedProject);
+      }
+    }
     return Array.from(set);
-  }, [projects]);
+  }, [projects, buyers]);
 
   const filteredBuyers = useMemo(() => {
     const q = search.trim().toLowerCase();
-    return DEMO_BUYERS.filter((b) => {
+    return buyers.filter((b) => {
       const matchesQuery =
         !q ||
         b.name.toLowerCase().includes(q) ||
@@ -82,77 +151,76 @@ export default function BuilderBuyersPage() {
       const matchesStatus = statusFilter === "ALL" || b.status === statusFilter;
       return matchesQuery && matchesProject && matchesStatus;
     });
-  }, [search, projectFilter, statusFilter]);
-
-  const stats = useMemo(() => {
-    const total = DEMO_BUYERS.length;
-    const active = DEMO_BUYERS.filter((b) => b.status !== "INACTIVE").length;
-    const withHolds = DEMO_BUYERS.filter((b) => b.unitsOnHold > 0).length;
-    const thisMonth = DEMO_BUYERS.filter((b) => b.registeredThisMonth).length;
-    return { total, active, withHolds, thisMonth };
-  }, []);
+  }, [buyers, search, projectFilter, statusFilter]);
 
   return (
     <div className="space-y-6">
       {/* Header */}
       <div className="flex flex-col justify-between gap-4 sm:flex-row sm:items-center">
         <div>
-          <p className="text-xs font-semibold uppercase tracking-[0.12em] text-[#527BFF]">
+          <p className="text-xs font-semibold uppercase tracking-[0.12em] text-[#16866A]">
             Buyer CRM
           </p>
           <h1 className="mt-1 text-[28px] font-semibold tracking-tight text-[var(--text-primary)]">
             Buyers Directory
           </h1>
           <p className="mt-1 text-sm text-[var(--text-secondary)]">
-            Review registered buyers, active unit holds, and inquiry timelines across your developments.
+            Live registered buyers, active unit holds, and hold histories synced from PostgreSQL.
           </p>
         </div>
 
-        <span className="inline-flex items-center gap-1.5 self-start rounded-full border border-[#527BFF]/30 bg-[#527BFF]/10 px-3 py-1.5 text-xs font-semibold text-[#527BFF]">
-          <Info className="h-3.5 w-3.5" />
-          Isolated Demo Buyer Records
+        <span className="inline-flex items-center gap-2 self-start rounded-full border border-[#16866A]/30 bg-[#16866A]/10 px-3 py-1.5 text-xs font-semibold text-[#16866A]">
+          <span className="h-2 w-2 rounded-full bg-[#16866A] motion-safe:animate-pulse" />
+          Live · Auto-sync
         </span>
       </div>
 
+      {error && (
+        <div className="flex items-start gap-2 rounded-[14px] border border-[#F07859]/35 bg-[#F07859]/12 p-4 text-sm text-[#C84E2F] dark:text-[#F69B84]">
+          <AlertCircle className="mt-0.5 h-4 w-4 shrink-0" />
+          <span>{error}</span>
+        </div>
+      )}
+
       {/* KPI Cards */}
       <div className="grid grid-cols-2 gap-4 lg:grid-cols-4">
-        <div className="glass-card p-5">
-          <div className="flex items-center justify-between text-xs font-medium text-[var(--text-secondary)]">
+        <div className="rounded-[18px] border border-[#16866A]/20 bg-gradient-to-br from-[#16866A]/[0.08] via-[var(--bg-surface)] to-[var(--bg-surface)] p-5 shadow-[var(--shadow-card)]">
+          <div className="flex items-center justify-between text-xs font-semibold text-[#16866A]">
             <span>Total Buyers</span>
-            <Users className="h-4 w-4 text-[#527BFF]" />
+            <Users className="h-4 w-4 text-[#16866A]" />
           </div>
-          <p className="mt-2.5 text-[28px] font-semibold leading-none tabular-nums text-[var(--text-primary)]">
-            {stats.total}
+          <p className="mt-2.5 text-[28px] font-bold leading-none tabular-nums text-[var(--text-primary)]">
+            {loading ? "—" : stats.total}
           </p>
         </div>
 
-        <div className="rounded-[18px] border border-emerald-500/25 bg-emerald-500/[0.07] p-5 backdrop-blur-md">
-          <div className="flex items-center justify-between text-xs font-medium text-emerald-300">
+        <div className="rounded-[18px] border border-[#16866A]/25 bg-gradient-to-br from-[#16866A]/[0.12] via-[var(--bg-surface)] to-[var(--bg-surface)] p-5 shadow-[var(--shadow-card)]">
+          <div className="flex items-center justify-between text-xs font-semibold text-[#16866A]">
             <span>Active Buyers</span>
-            <UserCheck className="h-4 w-4 text-emerald-400" />
+            <UserCheck className="h-4 w-4 text-[#16866A]" />
           </div>
-          <p className="mt-2.5 text-[28px] font-semibold leading-none tabular-nums text-[var(--text-primary)]">
-            {stats.active}
+          <p className="mt-2.5 text-[28px] font-bold leading-none tabular-nums text-[var(--text-primary)]">
+            {loading ? "—" : stats.active}
           </p>
         </div>
 
-        <div className="rounded-[18px] border border-amber-500/25 bg-amber-500/[0.07] p-5 backdrop-blur-md">
-          <div className="flex items-center justify-between text-xs font-medium text-amber-300">
+        <div className="rounded-[18px] border border-[#E8AC42]/35 bg-gradient-to-br from-[#E8AC42]/[0.14] via-[var(--bg-surface)] to-[var(--bg-surface)] p-5 shadow-[var(--shadow-card)]">
+          <div className="flex items-center justify-between text-xs font-semibold text-[#B47D11]">
             <span>Buyers with Active Holds</span>
-            <BookmarkCheck className="h-4 w-4 text-amber-400" />
+            <BookmarkCheck className="h-4 w-4 text-[#E8AC42]" />
           </div>
-          <p className="mt-2.5 text-[28px] font-semibold leading-none tabular-nums text-[var(--text-primary)]">
-            {stats.withHolds}
+          <p className="mt-2.5 text-[28px] font-bold leading-none tabular-nums text-[var(--text-primary)]">
+            {loading ? "—" : stats.withHolds}
           </p>
         </div>
 
-        <div className="glass-card p-5">
-          <div className="flex items-center justify-between text-xs font-medium text-[var(--text-secondary)]">
+        <div className="rounded-[18px] border border-[#9B83D5]/30 bg-gradient-to-br from-[#9B83D5]/[0.12] via-[var(--bg-surface)] to-[var(--bg-surface)] p-5 shadow-[var(--shadow-card)]">
+          <div className="flex items-center justify-between text-xs font-semibold text-[#7C5EC2]">
             <span>Registered This Month</span>
-            <Calendar className="h-4 w-4 text-[#527BFF]" />
+            <Calendar className="h-4 w-4 text-[#9B83D5]" />
           </div>
-          <p className="mt-2.5 text-[28px] font-semibold leading-none tabular-nums text-[var(--text-primary)]">
-            {stats.thisMonth}
+          <p className="mt-2.5 text-[28px] font-bold leading-none tabular-nums text-[var(--text-primary)]">
+            {loading ? "—" : stats.registeredThisMonth}
           </p>
         </div>
       </div>
@@ -175,13 +243,13 @@ export default function BuilderBuyersPage() {
           <select
             value={projectFilter}
             onChange={(e) => setProjectFilter(e.target.value)}
-            aria-label="Filter by project"
-            className="glass-input w-auto min-w-[190px]"
+            aria-label="Filter buyers by project"
+            className="glass-input w-auto min-w-[180px]"
           >
             <option value="ALL">All Projects</option>
-            {projectOptions.map((proj) => (
-              <option key={proj} value={proj}>
-                {proj}
+            {projectOptions.map((project) => (
+              <option key={project} value={project}>
+                {project}
               </option>
             ))}
           </select>
@@ -189,9 +257,9 @@ export default function BuilderBuyersPage() {
           <select
             value={statusFilter}
             onChange={(e) =>
-              setStatusFilter(e.target.value as DemoBuyerStatus | "ALL")
+              setStatusFilter(e.target.value as LiveBuyerStatus | "ALL")
             }
-            aria-label="Filter by buyer status"
+            aria-label="Filter buyers by status"
             className="glass-input w-auto min-w-[150px]"
           >
             <option value="ALL">All Statuses</option>
@@ -209,16 +277,25 @@ export default function BuilderBuyersPage() {
             <tr>
               <th className="px-5 py-3.5">Buyer Name</th>
               <th className="px-5 py-3.5">Email</th>
-              <th className="px-5 py-3.5">Phone</th>
-              <th className="px-5 py-3.5">Assigned Project</th>
-              <th className="px-5 py-3.5 text-center">Units on Hold</th>
-              <th className="px-5 py-3.5">Registration Date</th>
+              <th className="px-5 py-3.5">Latest Project</th>
+              <th className="px-5 py-3.5 text-center">Active Holds</th>
+              <th className="px-5 py-3.5 text-center">Total Holds</th>
+              <th className="px-5 py-3.5">Registered</th>
               <th className="px-5 py-3.5">Status</th>
               <th className="px-5 py-3.5 text-right">Actions</th>
             </tr>
           </thead>
           <tbody className="divide-y divide-[var(--border-glass)]">
-            {filteredBuyers.length === 0 ? (
+            {loading ? (
+              <tr>
+                <td
+                  colSpan={8}
+                  className="px-5 py-10 text-center text-sm text-[var(--text-secondary)]"
+                >
+                  Loading live buyer records...
+                </td>
+              </tr>
+            ) : filteredBuyers.length === 0 ? (
               <tr>
                 <td
                   colSpan={8}
@@ -233,7 +310,7 @@ export default function BuilderBuyersPage() {
                 return (
                   <tr
                     key={buyer.id}
-                    className="transition-colors hover:bg-[var(--bg-glass)]"
+                    className="transition-colors hover:bg-[var(--bg-glass-hover)]"
                   >
                     <td className="px-5 py-3.5 font-semibold text-[var(--text-primary)]">
                       {buyer.name}
@@ -241,14 +318,14 @@ export default function BuilderBuyersPage() {
                     <td className="px-5 py-3.5 text-[var(--text-secondary)]">
                       {buyer.email}
                     </td>
-                    <td className="px-5 py-3.5 tabular-nums text-[var(--text-secondary)]">
-                      {buyer.phone}
-                    </td>
                     <td className="px-5 py-3.5 text-[var(--text-primary)]">
                       {buyer.assignedProject}
                     </td>
                     <td className="px-5 py-3.5 text-center font-semibold tabular-nums text-[var(--text-primary)]">
                       {buyer.unitsOnHold}
+                    </td>
+                    <td className="px-5 py-3.5 text-center tabular-nums text-[var(--text-secondary)]">
+                      {buyer.totalHoldsPlaced}
                     </td>
                     <td className="px-5 py-3.5 tabular-nums text-[var(--text-secondary)]">
                       {formatDate(buyer.registrationDate)}
@@ -263,8 +340,8 @@ export default function BuilderBuyersPage() {
                     <td className="px-5 py-3.5 text-right">
                       <button
                         type="button"
-                        onClick={() => setSelectedBuyer(buyer)}
-                        className="inline-flex items-center gap-1.5 rounded-[10px] border border-[var(--border-glass-strong)] bg-[var(--bg-glass)] px-3 py-1.5 text-xs font-semibold text-[var(--text-primary)] transition-colors hover:border-[#527BFF] hover:bg-[#527BFF]/15"
+                        onClick={() => setSelectedBuyerId(buyer.id)}
+                        className="inline-flex items-center gap-1.5 rounded-[10px] border border-[var(--border-glass-strong)] bg-[var(--bg-glass)] px-3 py-1.5 text-xs font-semibold text-[var(--text-primary)] transition-colors hover:border-[#16866A] hover:bg-[#16866A]/15"
                       >
                         <Eye className="h-3.5 w-3.5" />
                         View
@@ -281,8 +358,8 @@ export default function BuilderBuyersPage() {
       {/* Buyer Details Modal */}
       {selectedBuyer && (
         <div
-          className="fixed inset-0 z-50 flex items-center justify-center bg-black/75 p-4"
-          onClick={() => setSelectedBuyer(null)}
+          className="fixed inset-0 z-50 flex items-center justify-center bg-black/65 p-4"
+          onClick={() => setSelectedBuyerId(null)}
         >
           <div
             role="dialog"
@@ -297,8 +374,8 @@ export default function BuilderBuyersPage() {
                   <h3 id="buyer-detail-title" className="text-lg font-semibold">
                     {selectedBuyer.name}
                   </h3>
-                  <span className="rounded-md border border-[#527BFF]/30 bg-[#527BFF]/10 px-2 py-0.5 text-[10px] font-semibold uppercase text-[#527BFF]">
-                    Demo Profile
+                  <span className="rounded-md border border-[#16866A]/30 bg-[#16866A]/10 px-2 py-0.5 text-[10px] font-semibold uppercase text-[#16866A]">
+                    Verified Buyer
                   </span>
                 </div>
                 <p className="mt-0.5 text-xs text-[var(--text-secondary)]">
@@ -308,7 +385,7 @@ export default function BuilderBuyersPage() {
               </div>
               <button
                 type="button"
-                onClick={() => setSelectedBuyer(null)}
+                onClick={() => setSelectedBuyerId(null)}
                 aria-label="Close buyer details"
                 className="rounded-lg p-1.5 text-[var(--text-secondary)] hover:bg-[var(--bg-glass-hover)] hover:text-[var(--text-primary)]"
               >
@@ -317,75 +394,52 @@ export default function BuilderBuyersPage() {
             </div>
 
             <div className="space-y-5 p-6">
-              <div className="grid grid-cols-1 gap-3 sm:grid-cols-2">
-                <div className="rounded-[12px] border border-[var(--border-glass)] bg-[var(--bg-glass)] p-3 text-xs">
-                  <span className="inline-flex items-center gap-1 text-[var(--text-secondary)]">
-                    <Mail className="h-3.5 w-3.5 text-[#527BFF]" />
-                    Email
-                  </span>
-                  <p className="mt-1 font-medium text-[var(--text-primary)]">
-                    {selectedBuyer.email}
-                  </p>
-                </div>
-                <div className="rounded-[12px] border border-[var(--border-glass)] bg-[var(--bg-glass)] p-3 text-xs">
-                  <span className="inline-flex items-center gap-1 text-[var(--text-secondary)]">
-                    <Phone className="h-3.5 w-3.5 text-[#527BFF]" />
-                    Phone
-                  </span>
-                  <p className="mt-1 font-medium tabular-nums text-[var(--text-primary)]">
-                    {selectedBuyer.phone}
-                  </p>
-                </div>
+              <div className="rounded-[12px] border border-[var(--border-glass)] bg-[var(--bg-glass)] p-3 text-xs">
+                <span className="inline-flex items-center gap-1 text-[var(--text-secondary)]">
+                  <Mail className="h-3.5 w-3.5 text-[#16866A]" />
+                  Email Address
+                </span>
+                <p className="mt-1 font-medium text-[var(--text-primary)]">
+                  {selectedBuyer.email}
+                </p>
               </div>
 
               <div>
                 <h4 className="text-xs font-semibold uppercase tracking-wider text-[var(--text-secondary)]">
-                  Unit Hold History
+                  Unit Hold History ({selectedBuyer.holdHistory.length})
                 </h4>
-                <div className="mt-2 space-y-2">
-                  {selectedBuyer.holdHistory.map((item, idx) => (
-                    <div
-                      key={idx}
-                      className="flex items-center justify-between rounded-[12px] border border-[var(--border-glass)] bg-[var(--bg-glass)] px-3.5 py-2.5 text-xs"
-                    >
-                      <div>
-                        <span className="font-semibold text-[var(--text-primary)]">
-                          {item.unitNumber}
-                        </span>{" "}
-                        <span className="text-[var(--text-secondary)]">
-                          · {item.tower}
-                        </span>
+                {selectedBuyer.holdHistory.length === 0 ? (
+                  <p className="mt-2 rounded-[12px] border border-dashed border-[var(--border-glass)] p-4 text-center text-xs text-[var(--text-secondary)]">
+                    No unit holds placed by this buyer yet.
+                  </p>
+                ) : (
+                  <div className="mt-2 max-h-60 space-y-2 overflow-y-auto pr-1">
+                    {selectedBuyer.holdHistory.map((item) => (
+                      <div
+                        key={item.id}
+                        className="flex items-center justify-between rounded-[12px] border border-[var(--border-glass)] bg-[var(--bg-glass)] px-3.5 py-2.5 text-xs"
+                      >
+                        <div>
+                          <span className="font-semibold text-[var(--text-primary)]">
+                            {item.unitNumber} ({item.bhk} BHK)
+                          </span>
+                          <span className="block text-[11px] text-[var(--text-secondary)]">
+                            {item.projectName} · {item.towerName} ·{" "}
+                            {formatCompactCurrency(item.price)}
+                          </span>
+                        </div>
+                        <div className="text-right">
+                          <span className="font-semibold text-[#16866A]">
+                            {item.status}
+                          </span>
+                          <span className="block text-[11px] text-[var(--text-secondary)]">
+                            {formatDate(item.heldAt)}
+                          </span>
+                        </div>
                       </div>
-                      <div className="text-right">
-                        <span className="font-medium text-[#527BFF]">
-                          {item.outcome}
-                        </span>
-                        <span className="ml-2 text-[var(--text-secondary)]">
-                          {formatDate(item.date)}
-                        </span>
-                      </div>
-                    </div>
-                  ))}
-                </div>
-              </div>
-
-              <div>
-                <h4 className="text-xs font-semibold uppercase tracking-wider text-[var(--text-secondary)]">
-                  Recent Activity
-                </h4>
-                <ul className="mt-2 space-y-2 text-xs">
-                  {selectedBuyer.activity.map((act, idx) => (
-                    <li
-                      key={idx}
-                      className="flex items-start justify-between gap-3 rounded-[10px] border border-[var(--border-glass)] px-3 py-2"
-                    >
-                      <span className="text-[var(--text-primary)]">{act.action}</span>
-                      <span className="shrink-0 tabular-nums text-[var(--text-secondary)]">
-                        {formatDate(act.date)}
-                      </span>
-                    </li>
-                  ))}
-                </ul>
+                    ))}
+                  </div>
+                )}
               </div>
             </div>
           </div>

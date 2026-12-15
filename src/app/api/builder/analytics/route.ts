@@ -2,10 +2,12 @@ import { NextRequest, NextResponse } from "next/server";
 import { prisma } from "@/lib/prisma";
 import { requireRole } from "@/lib/auth";
 import { handleApiError } from "@/lib/api-response";
+import { releaseExpiredHolds } from "@/lib/hold-service";
 
 export async function GET(req: NextRequest) {
   try {
     const session = await requireRole("BUILDER", req);
+    await releaseExpiredHolds();
 
     const projects = await prisma.project.findMany({
       where: { builderId: session.userId },

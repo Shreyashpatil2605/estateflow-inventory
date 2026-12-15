@@ -1,6 +1,6 @@
 "use client";
 
-import { useEffect, useMemo, useState } from "react";
+import { useCallback, useEffect, useMemo, useState } from "react";
 import {
   BarChart3,
   Building2,
@@ -10,6 +10,7 @@ import {
   Layers,
   Percent,
 } from "lucide-react";
+import { useLivePolling } from "@/hooks/useLivePolling";
 import {
   DEMO_BOOKINGS,
   DEMO_BUYERS,
@@ -29,55 +30,54 @@ export default function BuilderReportsPage() {
   const [dateRange, setDateRange] = useState<"30D" | "90D" | "YTD" | "ALL">("ALL");
   const [activeReport, setActiveReport] = useState<ReportTab>("INVENTORY");
 
-  useEffect(() => {
-    let active = true;
-    async function load() {
-      setLoading(true);
-      try {
-        const [aRes, pRes] = await Promise.all([
-          fetch("/api/builder/analytics"),
-          fetch("/api/projects"),
-        ]);
-        const aJson = aRes.ok ? await aRes.json() : null;
-        const pJson = pRes.ok ? await pRes.json() : null;
-        if (!active) return;
+  const loadReports = useCallback(async (background = false) => {
+    if (!background) setLoading(true);
+    try {
+      const [aRes, pRes] = await Promise.all([
+        fetch("/api/builder/analytics", { cache: "no-store" }),
+        fetch("/api/projects", { cache: "no-store" }),
+      ]);
+      const aJson = aRes.ok ? await aRes.json() : null;
+      const pJson = pRes.ok ? await pRes.json() : null;
 
-        if (aJson) {
-          setAnalytics(aJson);
-          const towerIds: string[] = (aJson.towerStats ?? []).map(
-            (t: { towerId: string }) => t.towerId
-          );
-          if (towerIds.length > 0) {
-            const invResponses = await Promise.all(
-              towerIds.map((id) =>
-                fetch(`/api/towers/${id}/inventory`).then((r) =>
-                  r.ok ? r.json() : null
-                )
+      if (aJson) {
+        setAnalytics(aJson);
+        const towerIds: string[] = (aJson.towerStats ?? []).map(
+          (t: { towerId: string }) => t.towerId
+        );
+        if (towerIds.length > 0) {
+          const invResponses = await Promise.all(
+            towerIds.map((id) =>
+              fetch(`/api/towers/${id}/inventory`, { cache: "no-store" }).then((r) =>
+                r.ok ? r.json() : null
               )
-            );
-            if (!active) return;
-            const merged: (UnitItem & { towerId: string })[] = [];
-            invResponses.forEach((inv, idx) => {
-              const tId = towerIds[idx];
-              if (inv?.units) {
-                for (const u of inv.units as UnitItem[]) {
-                  merged.push({ ...u, towerId: tId });
-                }
+            )
+          );
+          const merged: (UnitItem & { towerId: string })[] = [];
+          invResponses.forEach((inv, idx) => {
+            const tId = towerIds[idx];
+            if (inv?.units) {
+              for (const u of inv.units as UnitItem[]) {
+                merged.push({ ...u, towerId: tId });
               }
-            });
-            setAllUnits(merged);
-          }
+            }
+          });
+          setAllUnits(merged);
+        } else {
+          setAllUnits([]);
         }
-        if (pJson?.projects) setProjects(pJson.projects);
-      } finally {
-        if (active) setLoading(false);
       }
+      if (pJson?.projects) setProjects(pJson.projects);
+    } finally {
+      if (!background) setLoading(false);
     }
-    void load();
-    return () => {
-      active = false;
-    };
   }, []);
+
+  useEffect(() => {
+    void loadReports(false);
+  }, [loadReports]);
+
+  useLivePolling(() => loadReports(true), 10000);
 
   const filteredTowers = useMemo(() => {
     const stats = analytics?.towerStats ?? [];
@@ -171,6 +171,10 @@ export default function BuilderReportsPage() {
         </div>
 
         <div className="flex flex-wrap items-center gap-3">
+          <span className="inline-flex items-center gap-2 rounded-full border border-[#16866A]/30 bg-[#16866A]/10 px-3 py-1 text-xs font-semibold text-[#16866A]">
+            <span className="h-2 w-2 rounded-full bg-[#16866A] motion-safe:animate-pulse" />
+            Live · Auto-sync
+          </span>
           <select
             value={projectFilter}
             onChange={(e) => setProjectFilter(e.target.value)}

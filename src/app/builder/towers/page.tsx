@@ -1,7 +1,7 @@
 "use client";
 
 import Link from "next/link";
-import { useEffect, useMemo, useState } from "react";
+import { useCallback, useEffect, useMemo, useState } from "react";
 import {
   AlertCircle,
   ArrowRight,
@@ -11,6 +11,7 @@ import {
   Layers,
   Search,
 } from "lucide-react";
+import { useLivePolling } from "@/hooks/useLivePolling";
 import type { BuilderAnalytics, ProjectSummary } from "@/types/inventory";
 
 export default function BuilderTowersPage() {
@@ -21,36 +22,36 @@ export default function BuilderTowersPage() {
   const [loading, setLoading] = useState(true);
   const [error, setError] = useState<string | null>(null);
 
-  useEffect(() => {
-    let active = true;
-    async function load() {
-      setLoading(true);
-      setError(null);
-      try {
-        const [aRes, pRes] = await Promise.all([
-          fetch("/api/builder/analytics"),
-          fetch("/api/projects"),
-        ]);
-        const aJson = await aRes.json();
-        const pJson = await pRes.json();
-        if (!active) return;
-        if (!aRes.ok || !pRes.ok) {
+  const loadTowers = useCallback(async (background = false) => {
+    if (!background) setLoading(true);
+    setError(null);
+    try {
+      const [aRes, pRes] = await Promise.all([
+        fetch("/api/builder/analytics", { cache: "no-store" }),
+        fetch("/api/projects", { cache: "no-store" }),
+      ]);
+      const aJson = await aRes.json();
+      const pJson = await pRes.json();
+      if (!aRes.ok || !pRes.ok) {
+        if (!background) {
           setError(aJson.error || pJson.error || "Failed to load towers.");
-          return;
         }
-        setAnalytics(aJson);
-        setProjects(pJson.projects ?? []);
-      } catch {
-        if (active) setError("Network error while loading towers.");
-      } finally {
-        if (active) setLoading(false);
+        return;
       }
+      setAnalytics(aJson);
+      setProjects(pJson.projects ?? []);
+    } catch {
+      if (!background) setError("Network error while loading towers.");
+    } finally {
+      if (!background) setLoading(false);
     }
-    void load();
-    return () => {
-      active = false;
-    };
   }, []);
+
+  useEffect(() => {
+    void loadTowers(false);
+  }, [loadTowers]);
+
+  useLivePolling(() => loadTowers(true), 10000);
 
   const filteredTowers = useMemo(() => {
     const stats = analytics?.towerStats ?? [];
@@ -71,16 +72,22 @@ export default function BuilderTowersPage() {
 
   return (
     <div className="space-y-6">
-      <div>
-        <p className="text-xs font-semibold uppercase tracking-[0.12em] text-[#527BFF]">
-          Tower Infrastructure
-        </p>
-        <h1 className="mt-1 text-[28px] font-semibold tracking-tight text-[var(--text-primary)]">
-          Towers &amp; Inventory
-        </h1>
-        <p className="mt-1 text-sm text-[var(--text-secondary)]">
-          Inspect live tower-wise floor counts, unit availability, and jump directly into 3D or 2D inventory management.
-        </p>
+      <div className="flex flex-wrap items-start justify-between gap-3">
+        <div>
+          <p className="text-xs font-semibold uppercase tracking-[0.12em] text-[#527BFF]">
+            Tower Infrastructure
+          </p>
+          <h1 className="mt-1 text-[28px] font-semibold tracking-tight text-[var(--text-primary)]">
+            Towers &amp; Inventory
+          </h1>
+          <p className="mt-1 text-sm text-[var(--text-secondary)]">
+            Inspect live tower-wise floor counts, unit availability, and jump directly into 3D or 2D inventory management.
+          </p>
+        </div>
+        <span className="inline-flex items-center gap-2 rounded-full border border-[#16866A]/30 bg-[#16866A]/10 px-3 py-1 text-xs font-semibold text-[#16866A]">
+          <span className="h-2 w-2 rounded-full bg-[#16866A] motion-safe:animate-pulse" />
+          Live · Auto-sync
+        </span>
       </div>
 
       {error && (
