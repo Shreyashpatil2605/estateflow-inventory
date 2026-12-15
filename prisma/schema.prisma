@@ -1,0 +1,123 @@
+generator client {
+  provider = "prisma-client-js"
+}
+
+datasource db {
+  provider = "postgresql"
+  url      = env("DATABASE_URL")
+}
+
+enum Role {
+  BUILDER
+  BUYER
+}
+
+enum UnitStatus {
+  AVAILABLE
+  ON_HOLD
+  BOOKED
+}
+
+enum Facing {
+  NORTH
+  SOUTH
+  EAST
+  WEST
+  NORTH_EAST
+  NORTH_WEST
+  SOUTH_EAST
+  SOUTH_WEST
+}
+
+enum HoldStatus {
+  ACTIVE
+  RELEASED
+  CONVERTED
+}
+
+model User {
+  id           String     @id @default(cuid())
+  name         String
+  email        String     @unique
+  passwordHash String
+  role         Role
+  projects     Project[]  @relation("BuilderProjects")
+  holds        UnitHold[] @relation("BuyerHolds")
+  createdAt    DateTime   @default(now())
+  updatedAt    DateTime   @updatedAt
+
+  @@index([role])
+}
+
+model Project {
+  id             String   @id @default(cuid())
+  name           String
+  city           String
+  area           String
+  description    String   @db.Text
+  possessionDate DateTime
+  coverImage     String?
+  builderId      String
+  builder        User     @relation("BuilderProjects", fields: [builderId], references: [id], onDelete: Cascade)
+  towers         Tower[]
+  createdAt      DateTime @default(now())
+  updatedAt      DateTime @updatedAt
+
+  @@index([builderId])
+  @@index([city])
+}
+
+model Tower {
+  id            String   @id @default(cuid())
+  name          String
+  code          String
+  totalFloors   Int      @default(0)
+  unitsPerFloor Int      @default(0)
+  projectId     String
+  project       Project  @relation(fields: [projectId], references: [id], onDelete: Cascade)
+  units         Unit[]
+  createdAt     DateTime @default(now())
+  updatedAt     DateTime @updatedAt
+
+  @@unique([projectId, name])
+  @@unique([projectId, code])
+  @@index([projectId])
+}
+
+model Unit {
+  id           String     @id @default(cuid())
+  unitNumber   String
+  floor        Int
+  unitPosition Int
+  bhk          Int        @default(2)
+  carpetArea   Float      @default(950)
+  price        Decimal    @db.Decimal(14, 2)
+  facing       Facing     @default(EAST)
+  status       UnitStatus @default(AVAILABLE)
+  towerId      String
+  tower        Tower      @relation(fields: [towerId], references: [id], onDelete: Cascade)
+  holds        UnitHold[]
+  createdAt    DateTime   @default(now())
+  updatedAt    DateTime   @updatedAt
+
+  @@unique([towerId, unitNumber])
+  @@unique([towerId, floor, unitPosition])
+  @@index([towerId, floor])
+  @@index([towerId, status])
+}
+
+model UnitHold {
+  id         String     @id @default(cuid())
+  unitId     String
+  buyerId    String
+  status     HoldStatus @default(ACTIVE)
+  heldAt     DateTime   @default(now())
+  releasedAt DateTime?
+  unit       Unit       @relation(fields: [unitId], references: [id], onDelete: Cascade)
+  buyer      User       @relation("BuyerHolds", fields: [buyerId], references: [id], onDelete: Cascade)
+  createdAt  DateTime   @default(now())
+  updatedAt  DateTime   @updatedAt
+
+  @@index([buyerId, status])
+  @@index([unitId, status])
+}
