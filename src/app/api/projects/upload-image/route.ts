@@ -132,16 +132,23 @@ export async function POST(req: NextRequest) {
       return NextResponse.json({ url: publicUrl, storage: "supabase" });
     }
 
-    if (process.env.NODE_ENV === "production" || process.env.VERCEL) {
+    if (process.env.VERCEL) {
       throw new ApiError(
         503,
-        "Supabase Storage is not configured. Add SUPABASE_URL and SUPABASE_SERVICE_ROLE_KEY to enable cloud image uploads."
+        "Supabase Storage is not configured. Add SUPABASE_URL and SUPABASE_SERVICE_ROLE_KEY in Vercel Environment Variables to enable cloud image uploads."
       );
     }
 
     const uploadDir = path.join(process.cwd(), "public", "uploads", "projects");
-    await mkdir(uploadDir, { recursive: true });
-    await writeFile(path.join(uploadDir, filename), buffer);
+    try {
+      await mkdir(uploadDir, { recursive: true });
+      await writeFile(path.join(uploadDir, filename), buffer);
+    } catch {
+      throw new ApiError(
+        503,
+        "Local upload directory is not writable. Configure SUPABASE_URL and SUPABASE_SERVICE_ROLE_KEY for Supabase Storage."
+      );
+    }
 
     return NextResponse.json({
       url: `/uploads/projects/${filename}`,
