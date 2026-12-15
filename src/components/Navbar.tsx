@@ -14,12 +14,15 @@ import {
   LayoutDashboard,
   LogOut,
   Menu,
+  Moon,
   Search,
   Settings,
+  Sun,
   Users,
   X,
 } from "lucide-react";
 import React, { useEffect, useState } from "react";
+import { useTheme } from "@/components/ThemeProvider";
 import type { Role } from "@/types/inventory";
 
 interface NavbarProps {
@@ -42,6 +45,7 @@ interface NavItem {
 export function Navbar({ user, activeHoldCount, children }: NavbarProps) {
   const pathname = usePathname();
   const router = useRouter();
+  const { theme, toggleTheme } = useTheme();
   const [loggingOut, setLoggingOut] = useState(false);
   const [logoutConfirmOpen, setLogoutConfirmOpen] = useState(false);
   const [collapsed, setCollapsed] = useState(false);
@@ -233,7 +237,7 @@ export function Navbar({ user, activeHoldCount, children }: NavbarProps) {
             href={homeHref}
             className="flex items-center gap-3 overflow-hidden transition-opacity hover:opacity-90"
           >
-            <div className="flex h-9 w-9 shrink-0 items-center justify-center rounded-[11px] bg-[#527BFF] text-white shadow-[0_0_20px_rgba(82,123,255,0.28)]">
+            <div className="flex h-9 w-9 shrink-0 items-center justify-center rounded-[12px] bg-gradient-to-br from-[#16866A] to-[#1FA37F] text-white shadow-[0_6px_18px_rgba(22,134,106,0.28)]">
               <Building2 className="h-5 w-5" />
             </div>
             {showLabels && (
@@ -276,19 +280,19 @@ export function Navbar({ user, activeHoldCount, children }: NavbarProps) {
                   key={item.label}
                   href={item.href}
                   aria-label={item.label}
-                  className={`group relative flex items-center gap-3 rounded-[11px] px-3 py-2.5 text-[13px] font-medium transition-all focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#527BFF] ${
+                  className={`group relative flex items-center gap-3 rounded-[12px] px-3 py-2.5 text-[13px] font-medium transition-all focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#16866A] ${
                     active
-                      ? "border border-[var(--border-glass-strong)] bg-[var(--bg-glass-hover)] text-[var(--text-primary)] shadow-sm"
-                      : "border border-transparent text-[var(--text-secondary)] hover:bg-[var(--bg-glass)] hover:text-[var(--text-primary)]"
+                      ? "border border-[#16866A]/25 bg-[#16866A]/[0.09] text-[var(--accent-primary)] shadow-xs"
+                      : "border border-transparent text-[var(--text-secondary)] hover:bg-[var(--bg-glass-hover)] hover:text-[var(--text-primary)]"
                   } ${!showLabels ? "justify-center px-2" : ""}`}
                 >
                   {active && (
-                    <span className="absolute bottom-2 left-0 top-2 w-[3px] rounded-r-full bg-[#527BFF]" />
+                    <span className="absolute bottom-2 left-0 top-2 w-[3.5px] rounded-r-full bg-[#16866A]" />
                   )}
                   <Icon
                     className={`h-4 w-4 shrink-0 transition-colors ${
                       active
-                        ? "text-[#527BFF]"
+                        ? "text-[var(--accent-primary)]"
                         : "text-[var(--text-secondary)] group-hover:text-[var(--text-primary)]"
                     }`}
                   />
@@ -319,7 +323,7 @@ export function Navbar({ user, activeHoldCount, children }: NavbarProps) {
         <div className="border-t border-[var(--border-glass)] p-3">
           {showLabels && (
             <div className="mb-2.5 flex items-center gap-2.5 rounded-[12px] border border-[var(--border-glass)] bg-[var(--bg-glass)] p-2.5">
-              <div className="flex h-8 w-8 shrink-0 items-center justify-center rounded-lg bg-[#527BFF]/20 text-xs font-bold text-[#527BFF]">
+              <div className="flex h-8 w-8 shrink-0 items-center justify-center rounded-lg bg-[#16866A]/15 text-xs font-bold text-[var(--accent-primary)]">
                 {initials || "EF"}
               </div>
               <div className="min-w-0 flex-1">
@@ -380,7 +384,7 @@ export function Navbar({ user, activeHoldCount, children }: NavbarProps) {
           aria-label={collapsed ? "Expand sidebar" : "Collapse sidebar"}
           aria-expanded={!collapsed}
           title={collapsed ? "Expand sidebar" : "Collapse sidebar"}
-          className="absolute -right-3 top-5 z-50 flex h-6 w-6 items-center justify-center rounded-full border border-[var(--border-glass-strong)] bg-[var(--bg-surface)] text-[var(--text-secondary)] shadow-md transition-colors hover:border-[#527BFF] hover:text-[var(--text-primary)] focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#527BFF]"
+          className="absolute -right-3 top-5 z-50 flex h-6 w-6 items-center justify-center rounded-full border border-[var(--border-glass-strong)] bg-[var(--bg-surface)] text-[var(--text-secondary)] shadow-md transition-colors hover:border-[#16866A] hover:text-[var(--accent-primary)] focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#16866A]"
         >
           {collapsed ? (
             <ChevronRight className="h-3.5 w-3.5" />
@@ -495,16 +499,29 @@ export function Navbar({ user, activeHoldCount, children }: NavbarProps) {
               {!isBuilder && typeof liveHoldCount === "number" && (
                 <Link
                   href="/buyer/my-holds"
-                  className="inline-flex items-center gap-1.5 rounded-lg border border-amber-500/25 bg-amber-500/10 px-2.5 py-1 text-xs font-semibold tabular-nums text-amber-300 sm:hidden"
+                  className="inline-flex items-center gap-1.5 rounded-lg border border-[#E8AC42]/40 bg-[#E8AC42]/15 px-2.5 py-1 text-xs font-semibold tabular-nums text-[#A16B0B] sm:hidden"
                 >
                   <BookmarkCheck className="h-3.5 w-3.5" />
                   {liveHoldCount}/2
                 </Link>
               )}
-              <span className="hidden text-xs text-[var(--text-secondary)] md:inline">
+              <button
+                type="button"
+                onClick={toggleTheme}
+                aria-label={theme === "dark" ? "Switch to Light Mode" : "Switch to Dark Mode"}
+                title={theme === "dark" ? "Switch to Light Mode" : "Switch to Dark Mode"}
+                className="flex h-8 w-8 items-center justify-center rounded-lg border border-[var(--border-glass)] bg-[var(--bg-surface-elevated)] text-[var(--text-secondary)] transition-colors hover:border-[#16866A]/40 hover:text-[var(--accent-primary)]"
+              >
+                {theme === "dark" ? (
+                  <Sun className="h-4 w-4 text-[#E8AC42]" />
+                ) : (
+                  <Moon className="h-4 w-4 text-[#344054]" />
+                )}
+              </button>
+              <span className="hidden text-xs font-medium text-[var(--text-secondary)] md:inline">
                 {liveName}
               </span>
-              <span className="rounded-full border border-[var(--border-glass-strong)] bg-[var(--bg-glass)] px-2.5 py-0.5 text-[11px] font-semibold tracking-wide text-[var(--text-secondary)]">
+              <span className="rounded-full border border-[#16866A]/25 bg-[#16866A]/10 px-2.5 py-0.5 text-[11px] font-semibold tracking-wide text-[var(--accent-primary)]">
                 {user.role}
               </span>
             </div>

@@ -198,22 +198,22 @@ export function SettingsView() {
     previewText: string;
   }[] = [
     {
-      value: "dark",
-      title: "Dark Mode",
-      subtitle: "Deep black glassmorphism with electric-blue highlights",
-      icon: Moon,
-      previewBg: "bg-[#08090B]",
-      previewSurface: "bg-[#121419] border-white/10",
-      previewText: "text-[#F5F6F8]",
-    },
-    {
       value: "light",
       title: "Light Mode",
-      subtitle: "Crisp white & cool slate architectural daylight",
+      subtitle: "Warm ivory & crisp white luxury palette with emerald accents",
       icon: Sun,
-      previewBg: "bg-[#F4F6FA]",
-      previewSurface: "bg-white border-slate-200",
-      previewText: "text-slate-900",
+      previewBg: "bg-[#F8F6F0]",
+      previewSurface: "bg-white border-slate-200/80",
+      previewText: "text-[#344054]",
+    },
+    {
+      value: "dark",
+      title: "Dark Mode",
+      subtitle: "Refined charcoal surfaces with emerald, amber, and coral highlights",
+      icon: Moon,
+      previewBg: "bg-[#121514]",
+      previewSurface: "bg-[#1C2120] border-white/10",
+      previewText: "text-[#F3F5F4]",
     },
   ];
 

@@ -164,62 +164,74 @@ export default function BuilderDashboardPage() {
           </div>
         ) : (
           <div className="grid grid-cols-2 gap-4 md:grid-cols-3 lg:grid-cols-6">
-            <div className="glass-card p-4 transition-colors hover:border-white/[0.16]">
-              <div className="flex items-center justify-between text-xs font-medium text-[#9298A5]">
+            <div className="rounded-[18px] border border-[#16866A]/20 bg-gradient-to-br from-[#16866A]/[0.08] via-[var(--bg-surface)] to-[var(--bg-surface)] p-4 shadow-[var(--shadow-card)] transition-all hover:-translate-y-0.5 hover:border-[#16866A]/35">
+              <div className="flex items-center justify-between text-xs font-semibold text-[#16866A]">
                 <span>Total Projects</span>
-                <Building2 className="h-4 w-4 text-[#9298A5]" />
+                <span className="flex h-7 w-7 items-center justify-center rounded-lg bg-[#16866A]/15 text-[#16866A]">
+                  <Building2 className="h-4 w-4" />
+                </span>
               </div>
-              <p className="mt-2.5 text-[28px] font-semibold leading-none tabular-nums text-[#F5F6F8]">
+              <p className="mt-2.5 text-[28px] font-bold leading-none tabular-nums text-[var(--text-primary)]">
                 {summary?.totalProjects ?? 0}
               </p>
             </div>
 
-            <div className="glass-card p-4 transition-colors hover:border-white/[0.16]">
-              <div className="flex items-center justify-between text-xs font-medium text-[#9298A5]">
+            <div className="rounded-[18px] border border-[#9B83D5]/25 bg-gradient-to-br from-[#9B83D5]/[0.10] via-[var(--bg-surface)] to-[var(--bg-surface)] p-4 shadow-[var(--shadow-card)] transition-all hover:-translate-y-0.5 hover:border-[#9B83D5]/45">
+              <div className="flex items-center justify-between text-xs font-semibold text-[#7C5EC2]">
                 <span>Total Towers</span>
-                <Layers className="h-4 w-4 text-[#527BFF]" />
+                <span className="flex h-7 w-7 items-center justify-center rounded-lg bg-[#9B83D5]/18 text-[#7C5EC2]">
+                  <Layers className="h-4 w-4" />
+                </span>
               </div>
-              <p className="mt-2.5 text-[28px] font-semibold leading-none tabular-nums text-[#F5F6F8]">
+              <p className="mt-2.5 text-[28px] font-bold leading-none tabular-nums text-[var(--text-primary)]">
                 {summary?.totalTowers ?? 0}
               </p>
             </div>
 
-            <div className="glass-card p-4 transition-colors hover:border-white/[0.16]">
-              <div className="flex items-center justify-between text-xs font-medium text-[#9298A5]">
+            <div className="rounded-[18px] border border-[var(--border-glass)] bg-gradient-to-br from-[#344054]/[0.05] via-[var(--bg-surface)] to-[var(--bg-surface)] p-4 shadow-[var(--shadow-card)] transition-all hover:-translate-y-0.5 hover:border-[var(--border-glass-strong)]">
+              <div className="flex items-center justify-between text-xs font-semibold text-[var(--text-secondary)]">
                 <span>Total Units</span>
-                <Home className="h-4 w-4 text-[#9298A5]" />
+                <span className="flex h-7 w-7 items-center justify-center rounded-lg bg-[var(--bg-glass-hover)] text-[var(--text-primary)]">
+                  <Home className="h-4 w-4" />
+                </span>
               </div>
-              <p className="mt-2.5 text-[28px] font-semibold leading-none tabular-nums text-[#F5F6F8]">
+              <p className="mt-2.5 text-[28px] font-bold leading-none tabular-nums text-[var(--text-primary)]">
                 {summary?.totalUnits ?? 0}
               </p>
             </div>
 
-            <div className="rounded-[18px] border border-emerald-500/25 bg-emerald-500/[0.07] p-4 backdrop-blur-md transition-colors hover:border-emerald-400/40">
-              <div className="flex items-center justify-between text-xs font-medium text-emerald-300">
+            <div className="rounded-[18px] border border-[#16866A]/25 bg-gradient-to-br from-[#16866A]/[0.12] via-[var(--bg-surface)] to-[var(--bg-surface)] p-4 shadow-[var(--shadow-card)] transition-all hover:-translate-y-0.5 hover:border-[#16866A]/45">
+              <div className="flex items-center justify-between text-xs font-semibold text-[#16866A]">
                 <span>Available</span>
-                <CheckCircle2 className="h-4 w-4 text-emerald-400" />
+                <span className="flex h-7 w-7 items-center justify-center rounded-lg bg-[#16866A]/15 text-[#16866A]">
+                  <CheckCircle2 className="h-4 w-4" />
+                </span>
               </div>
-              <p className="mt-2.5 text-[28px] font-semibold leading-none tabular-nums text-[#F5F6F8]">
+              <p className="mt-2.5 text-[28px] font-bold leading-none tabular-nums text-[var(--text-primary)]">
                 {summary?.availableUnits ?? 0}
               </p>
             </div>
 
-            <div className="rounded-[18px] border border-amber-500/25 bg-amber-500/[0.07] p-4 backdrop-blur-md transition-colors hover:border-amber-400/40">
-              <div className="flex items-center justify-between text-xs font-medium text-amber-300">
+            <div className="rounded-[18px] border border-[#E8AC42]/35 bg-gradient-to-br from-[#E8AC42]/[0.14] via-[var(--bg-surface)] to-[var(--bg-surface)] p-4 shadow-[var(--shadow-card)] transition-all hover:-translate-y-0.5 hover:border-[#E8AC42]/55">
+              <div className="flex items-center justify-between text-xs font-semibold text-[#B47D11]">
                 <span>On Hold</span>
-                <Clock className="h-4 w-4 text-amber-400" />
+                <span className="flex h-7 w-7 items-center justify-center rounded-lg bg-[#E8AC42]/20 text-[#B47D11]">
+                  <Clock className="h-4 w-4" />
+                </span>
               </div>
-              <p className="mt-2.5 text-[28px] font-semibold leading-none tabular-nums text-[#F5F6F8]">
+              <p className="mt-2.5 text-[28px] font-bold leading-none tabular-nums text-[var(--text-primary)]">
                 {summary?.onHoldUnits ?? 0}
               </p>
             </div>
 
-            <div className="rounded-[18px] border border-rose-500/25 bg-rose-500/[0.07] p-4 backdrop-blur-md transition-colors hover:border-rose-400/40">
-              <div className="flex items-center justify-between text-xs font-medium text-rose-300">
+            <div className="rounded-[18px] border border-[#F07859]/30 bg-gradient-to-br from-[#F07859]/[0.12] via-[var(--bg-surface)] to-[var(--bg-surface)] p-4 shadow-[var(--shadow-card)] transition-all hover:-translate-y-0.5 hover:border-[#F07859]/50">
+              <div className="flex items-center justify-between text-xs font-semibold text-[#C84E2F]">
                 <span>Booked</span>
-                <BookmarkCheck className="h-4 w-4 text-rose-400" />
+                <span className="flex h-7 w-7 items-center justify-center rounded-lg bg-[#F07859]/18 text-[#C84E2F]">
+                  <BookmarkCheck className="h-4 w-4" />
+                </span>
               </div>
-              <p className="mt-2.5 text-[28px] font-semibold leading-none tabular-nums text-[#F5F6F8]">
+              <p className="mt-2.5 text-[28px] font-bold leading-none tabular-nums text-[var(--text-primary)]">
                 {summary?.bookedUnits ?? 0}
               </p>
             </div>

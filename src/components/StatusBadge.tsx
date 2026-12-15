@@ -11,24 +11,27 @@ export const STATUS_META: Record<
 > = {
   AVAILABLE: {
     label: "Available",
-    badgeClass: "border-emerald-500/30 bg-emerald-500/12 text-emerald-300",
-    dotClass: "bg-emerald-400",
+    badgeClass:
+      "border-[#16866A]/30 bg-[#16866A]/12 text-[#16866A] dark:text-emerald-300",
+    dotClass: "bg-[#16866A]",
     cellClass:
-      "border-emerald-500/25 bg-emerald-500/[0.08] text-[#F5F6F8] hover:border-emerald-400/50 hover:bg-emerald-500/[0.15]",
+      "border-[#16866A]/30 bg-[#16866A]/[0.09] text-[var(--text-primary)] hover:border-[#16866A]/60 hover:bg-[#16866A]/[0.16]",
   },
   ON_HOLD: {
     label: "On Hold",
-    badgeClass: "border-amber-500/30 bg-amber-500/12 text-amber-300",
-    dotClass: "bg-amber-400",
+    badgeClass:
+      "border-[#E8AC42]/40 bg-[#E8AC42]/15 text-[#A16B0B] dark:text-amber-300",
+    dotClass: "bg-[#E8AC42]",
     cellClass:
-      "border-amber-500/25 bg-amber-500/[0.08] text-[#F5F6F8] hover:border-amber-400/50 hover:bg-amber-500/[0.15]",
+      "border-[#E8AC42]/40 bg-[#E8AC42]/[0.12] text-[var(--text-primary)] hover:border-[#E8AC42]/70 hover:bg-[#E8AC42]/[0.20]",
   },
   BOOKED: {
     label: "Booked",
-    badgeClass: "border-rose-500/30 bg-rose-500/12 text-rose-300",
-    dotClass: "bg-rose-400",
+    badgeClass:
+      "border-[#F07859]/35 bg-[#F07859]/14 text-[#C24729] dark:text-[#F69B84]",
+    dotClass: "bg-[#F07859]",
     cellClass:
-      "border-rose-500/25 bg-rose-500/[0.07] text-[#F5F6F8] hover:border-rose-400/45 hover:bg-rose-500/[0.13]",
+      "border-[#F07859]/30 bg-[#F07859]/[0.10] text-[var(--text-primary)] hover:border-[#F07859]/55 hover:bg-[#F07859]/[0.18]",
   },
 };
 
@@ -46,25 +49,25 @@ export function StatusBadge({ status }: { status: UnitStatus }) {
 
 export function InventoryLegend({ showYourHold = false }: { showYourHold?: boolean }) {
   return (
-    <div className="flex flex-wrap items-center gap-4 rounded-[14px] border border-white/[0.09] bg-white/[0.045] px-4 py-2.5 text-xs font-medium text-[#9298A5] backdrop-blur-md">
-      <span className="text-[11px] font-semibold uppercase tracking-wider text-[#9298A5]/80">
+    <div className="flex flex-wrap items-center gap-4 rounded-[14px] border border-[var(--border-glass)] bg-[var(--bg-surface)] px-4 py-2.5 text-xs font-medium text-[var(--text-secondary)] shadow-xs">
+      <span className="text-[11px] font-semibold uppercase tracking-wider opacity-80">
         Legend:
       </span>
-      <div className="flex items-center gap-2 text-[#F5F6F8]">
-        <span className="h-3 w-3 rounded border border-emerald-400/60 bg-emerald-500/30" />
+      <div className="flex items-center gap-2 text-[var(--text-primary)]">
+        <span className="h-3 w-3 rounded border border-[#16866A]/60 bg-[#16866A]/30" />
         <span>Available</span>
       </div>
-      <div className="flex items-center gap-2 text-[#F5F6F8]">
-        <span className="h-3 w-3 rounded border border-amber-400/60 bg-amber-500/30" />
+      <div className="flex items-center gap-2 text-[var(--text-primary)]">
+        <span className="h-3 w-3 rounded border border-[#E8AC42]/70 bg-[#E8AC42]/35" />
         <span>On Hold</span>
       </div>
-      <div className="flex items-center gap-2 text-[#F5F6F8]">
-        <span className="h-3 w-3 rounded border border-rose-400/60 bg-rose-500/30" />
+      <div className="flex items-center gap-2 text-[var(--text-primary)]">
+        <span className="h-3 w-3 rounded border border-[#F07859]/60 bg-[#F07859]/30" />
         <span>Booked</span>
       </div>
       {showYourHold && (
-        <div className="flex items-center gap-2 text-[#F5F6F8]">
-          <span className="h-3 w-3 rounded border-2 border-[#527BFF] bg-amber-500/40" />
+        <div className="flex items-center gap-2 text-[var(--text-primary)]">
+          <span className="h-3 w-3 rounded border-2 border-[#9B83D5] bg-[#E8AC42]/35" />
           <span>Held by You</span>
         </div>
       )}

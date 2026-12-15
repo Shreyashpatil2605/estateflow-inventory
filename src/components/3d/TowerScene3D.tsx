@@ -43,21 +43,21 @@ const STATUS_COLORS: Record<
   }
 > = {
   AVAILABLE: {
-    base: "#10b981",
-    emissive: "#047857",
-    badgeClass: "border-emerald-500/35 bg-emerald-500/20 text-emerald-300",
+    base: "#16866A",
+    emissive: "#0f5e4a",
+    badgeClass: "border-[#16866A]/35 bg-[#16866A]/20 text-emerald-300",
     label: "Available",
   },
   ON_HOLD: {
-    base: "#f59e0b",
-    emissive: "#b45309",
-    badgeClass: "border-amber-500/35 bg-amber-500/20 text-amber-300",
+    base: "#E8AC42",
+    emissive: "#a16b0b",
+    badgeClass: "border-[#E8AC42]/40 bg-[#E8AC42]/20 text-amber-300",
     label: "On Hold",
   },
   BOOKED: {
-    base: "#be123c",
-    emissive: "#881337",
-    badgeClass: "border-rose-500/35 bg-rose-500/20 text-rose-300",
+    base: "#F07859",
+    emissive: "#b84528",
+    badgeClass: "border-[#F07859]/35 bg-[#F07859]/20 text-[#F69B84]",
     label: "Booked",
   },
 };
@@ -144,8 +144,8 @@ const ARCHITECTURAL_MATERIALS = {
     metalness: 0.45,
   }),
   canopyAccent: new THREE.MeshStandardMaterial({
-    color: "#527BFF",
-    emissive: "#2948b8",
+    color: "#16866A",
+    emissive: "#0f5e4a",
     emissiveIntensity: 0.3,
     roughness: 0.28,
     metalness: 0.4,
@@ -612,8 +612,8 @@ const ApartmentBlock = memo(function ApartmentBlock({
       <mesh castShadow receiveShadow>
         <boxGeometry args={[placement.width, UNIT_HEIGHT, placement.depth]} />
         <meshStandardMaterial
-          color={colorMeta.base}
-          emissive={colorMeta.emissive}
+          color={isSelectedUnit ? "#9B83D5" : colorMeta.base}
+          emissive={isSelectedUnit ? "#6f53b5" : colorMeta.emissive}
           emissiveIntensity={emissiveIntensity}
           roughness={0.44}
           metalness={0.1}
@@ -628,7 +628,7 @@ const ApartmentBlock = memo(function ApartmentBlock({
           args={[placement.width + 0.025, 0.075, placement.depth + 0.025]}
         />
         <meshStandardMaterial
-          color={unit.isHeldByCurrentUser ? "#527BFF" : "#272e3f"}
+          color={unit.isHeldByCurrentUser ? "#9B83D5" : "#272e3f"}
           roughness={0.5}
           metalness={0.18}
           transparent={isDimmed}
@@ -642,7 +642,7 @@ const ApartmentBlock = memo(function ApartmentBlock({
           args={[placement.width + 0.02, 0.055, placement.depth + 0.02]}
         />
         <meshStandardMaterial
-          color={unit.isHeldByCurrentUser ? "#527BFF" : "#11151f"}
+          color={unit.isHeldByCurrentUser ? "#9B83D5" : "#11151f"}
           roughness={0.48}
           transparent={isDimmed}
           opacity={isDimmed ? 0.2 : 0.95}
@@ -854,7 +854,7 @@ const ApartmentBlock = memo(function ApartmentBlock({
       {(hovered || isSelectedUnit) && (
         <lineSegments geometry={selectionEdges}>
           <lineBasicMaterial
-            color={isSelectedUnit ? "#527BFF" : "#F5F6F8"}
+            color={isSelectedUnit ? "#9B83D5" : "#F5F6F8"}
             linewidth={1}
           />
         </lineSegments>
@@ -1177,8 +1177,8 @@ export function TowerScene3D({
                 >
                   <boxGeometry args={[slabWidth, SLAB_HEIGHT, slabDepth]} />
                   <meshStandardMaterial
-                    color={isSelectedFloor ? "#527BFF" : "#252b3b"}
-                    emissive={isSelectedFloor ? "#2c4ec4" : "#000000"}
+                    color={isSelectedFloor ? "#16866A" : "#252b3b"}
+                    emissive={isSelectedFloor ? "#0f5e4a" : "#000000"}
                     emissiveIntensity={isSelectedFloor ? 0.36 : 0}
                     roughness={0.56}
                     transparent={isDimmed}
@@ -1192,7 +1192,7 @@ export function TowerScene3D({
                     args={[slabWidth + 0.05, 0.03, slabDepth + 0.05]}
                   />
                   <meshStandardMaterial
-                    color={isSelectedFloor ? "#93c5fd" : "#0f131c"}
+                    color={isSelectedFloor ? "#34b897" : "#0f131c"}
                     roughness={0.48}
                     transparent={isDimmed}
                     opacity={isDimmed ? 0.25 : 0.94}
@@ -1210,8 +1210,8 @@ export function TowerScene3D({
                       ]}
                     />
                     <meshStandardMaterial
-                      color="#527BFF"
-                      emissive="#527BFF"
+                      color="#16866A"
+                      emissive="#16866A"
                       emissiveIntensity={0.55}
                       transparent
                       opacity={0.28}

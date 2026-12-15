@@ -106,8 +106,25 @@ export default function BuilderReportsPage() {
     const bookedValue = filteredUnits
       .filter((u) => u.status === "BOOKED")
       .reduce((sum, u) => sum + u.price, 0);
+    const availableValue = filteredUnits
+      .filter((u) => u.status === "AVAILABLE")
+      .reduce((sum, u) => sum + u.price, 0);
+    const onHoldValue = filteredUnits
+      .filter((u) => u.status === "ON_HOLD")
+      .reduce((sum, u) => sum + u.price, 0);
+    const totalValue = availableValue + onHoldValue + bookedValue;
 
-    return { total, available, onHold, booked, occupancy, bookedValue };
+    return {
+      total,
+      available,
+      onHold,
+      booked,
+      occupancy,
+      bookedValue,
+      availableValue,
+      onHoldValue,
+      totalValue,
+    };
   }, [filteredTowers, filteredUnits]);
 
   const bhkCounts = useMemo(() => {
@@ -186,62 +203,62 @@ export default function BuilderReportsPage() {
 
       {/* 6 KPI Cards */}
       <div className="grid grid-cols-2 gap-4 md:grid-cols-3 lg:grid-cols-6">
-        <div className="glass-card p-4">
-          <div className="flex items-center justify-between text-xs text-[var(--text-secondary)]">
+        <div className="rounded-[18px] border border-[#16866A]/20 bg-gradient-to-br from-[#16866A]/[0.08] via-[var(--bg-surface)] to-[var(--bg-surface)] p-4 shadow-[var(--shadow-card)]">
+          <div className="flex items-center justify-between text-xs font-semibold text-[#16866A]">
             <span>Total Inventory</span>
-            <Layers className="h-4 w-4 text-[#527BFF]" />
+            <Layers className="h-4 w-4 text-[#16866A]" />
           </div>
-          <p className="mt-2 text-[26px] font-semibold tabular-nums text-[var(--text-primary)]">
+          <p className="mt-2 text-[26px] font-bold tabular-nums text-[var(--text-primary)]">
             {loading ? "—" : kpi.total}
           </p>
         </div>
 
-        <div className="rounded-[18px] border border-emerald-500/25 bg-emerald-500/[0.07] p-4 backdrop-blur-md">
-          <div className="flex items-center justify-between text-xs text-emerald-300">
+        <div className="rounded-[18px] border border-[#16866A]/25 bg-gradient-to-br from-[#16866A]/[0.12] via-[var(--bg-surface)] to-[var(--bg-surface)] p-4 shadow-[var(--shadow-card)]">
+          <div className="flex items-center justify-between text-xs font-semibold text-[#16866A]">
             <span>Available Units</span>
-            <CheckCircle2 className="h-4 w-4 text-emerald-400" />
+            <CheckCircle2 className="h-4 w-4 text-[#16866A]" />
           </div>
-          <p className="mt-2 text-[26px] font-semibold tabular-nums text-[var(--text-primary)]">
+          <p className="mt-2 text-[26px] font-bold tabular-nums text-[var(--text-primary)]">
             {loading ? "—" : kpi.available}
           </p>
         </div>
 
-        <div className="rounded-[18px] border border-amber-500/25 bg-amber-500/[0.07] p-4 backdrop-blur-md">
-          <div className="flex items-center justify-between text-xs text-amber-300">
+        <div className="rounded-[18px] border border-[#E8AC42]/35 bg-gradient-to-br from-[#E8AC42]/[0.14] via-[var(--bg-surface)] to-[var(--bg-surface)] p-4 shadow-[var(--shadow-card)]">
+          <div className="flex items-center justify-between text-xs font-semibold text-[#B47D11]">
             <span>Units on Hold</span>
-            <Clock className="h-4 w-4 text-amber-400" />
+            <Clock className="h-4 w-4 text-[#E8AC42]" />
           </div>
-          <p className="mt-2 text-[26px] font-semibold tabular-nums text-[var(--text-primary)]">
+          <p className="mt-2 text-[26px] font-bold tabular-nums text-[var(--text-primary)]">
             {loading ? "—" : kpi.onHold}
           </p>
         </div>
 
-        <div className="rounded-[18px] border border-rose-500/25 bg-rose-500/[0.07] p-4 backdrop-blur-md">
-          <div className="flex items-center justify-between text-xs text-rose-300">
+        <div className="rounded-[18px] border border-[#F07859]/30 bg-gradient-to-br from-[#F07859]/[0.12] via-[var(--bg-surface)] to-[var(--bg-surface)] p-4 shadow-[var(--shadow-card)]">
+          <div className="flex items-center justify-between text-xs font-semibold text-[#C84E2F]">
             <span>Booked Units</span>
-            <Building2 className="h-4 w-4 text-rose-400" />
+            <Building2 className="h-4 w-4 text-[#F07859]" />
           </div>
-          <p className="mt-2 text-[26px] font-semibold tabular-nums text-[var(--text-primary)]">
+          <p className="mt-2 text-[26px] font-bold tabular-nums text-[var(--text-primary)]">
             {loading ? "—" : kpi.booked}
           </p>
         </div>
 
-        <div className="glass-card p-4">
-          <div className="flex items-center justify-between text-xs text-[var(--text-secondary)]">
+        <div className="rounded-[18px] border border-[#9B83D5]/30 bg-gradient-to-br from-[#9B83D5]/[0.12] via-[var(--bg-surface)] to-[var(--bg-surface)] p-4 shadow-[var(--shadow-card)]">
+          <div className="flex items-center justify-between text-xs font-semibold text-[#7C5EC2]">
             <span>Occupancy %</span>
-            <Percent className="h-4 w-4 text-[#527BFF]" />
+            <Percent className="h-4 w-4 text-[#9B83D5]" />
           </div>
-          <p className="mt-2 text-[26px] font-semibold tabular-nums text-[var(--text-primary)]">
+          <p className="mt-2 text-[26px] font-bold tabular-nums text-[var(--text-primary)]">
             {loading ? "—" : `${kpi.occupancy}%`}
           </p>
         </div>
 
-        <div className="glass-card p-4">
-          <div className="flex items-center justify-between text-xs text-[var(--text-secondary)]">
+        <div className="rounded-[18px] border border-[#16866A]/25 bg-gradient-to-br from-[#E8AC42]/[0.10] via-[var(--bg-surface)] to-[var(--bg-surface)] p-4 shadow-[var(--shadow-card)]">
+          <div className="flex items-center justify-between text-xs font-semibold text-[#16866A]">
             <span>Booked Value</span>
-            <IndianRupee className="h-4 w-4 text-[#527BFF]" />
+            <IndianRupee className="h-4 w-4 text-[#16866A]" />
           </div>
-          <p className="mt-2 text-[22px] font-semibold tabular-nums text-[var(--text-primary)]">
+          <p className="mt-2 text-[22px] font-bold tabular-nums text-[var(--text-primary)]">
             {loading ? "—" : formatCompactCurrency(kpi.bookedValue)}
           </p>
         </div>
@@ -250,7 +267,7 @@ export default function BuilderReportsPage() {
       {/* 6 Charts Grid */}
       <div className="grid grid-cols-1 gap-5 lg:grid-cols-2">
         {/* Chart 1: Available vs On-Hold vs Booked */}
-        <div className="glass-panel p-5">
+        <div className="glass-panel flex flex-col justify-between p-5">
           <div className="flex items-center justify-between">
             <h2 className="text-base font-semibold text-[var(--text-primary)]">
               Available vs On-Hold vs Booked Units
@@ -259,74 +276,122 @@ export default function BuilderReportsPage() {
               Live DB Data
             </span>
           </div>
-          <div className="mt-5 flex flex-col items-center gap-6 sm:flex-row">
-            <svg viewBox="0 0 120 120" className="h-36 w-36 shrink-0 -rotate-90">
-              <circle
-                cx="60"
-                cy="60"
-                r={donutRadius}
-                fill="none"
-                stroke="rgba(255,255,255,0.08)"
-                strokeWidth="14"
-              />
-              <circle
-                cx="60"
-                cy="60"
-                r={donutRadius}
-                fill="none"
-                stroke="#10b981"
-                strokeWidth="14"
-                strokeDasharray={`${availFrac * donutCircumference} ${donutCircumference}`}
-              />
-              <circle
-                cx="60"
-                cy="60"
-                r={donutRadius}
-                fill="none"
-                stroke="#f59e0b"
-                strokeWidth="14"
-                strokeDasharray={`${holdFrac * donutCircumference} ${donutCircumference}`}
-                strokeDashoffset={-availFrac * donutCircumference}
-              />
-              <circle
-                cx="60"
-                cy="60"
-                r={donutRadius}
-                fill="none"
-                stroke="#be123c"
-                strokeWidth="14"
-                strokeDasharray={`${bookedFrac * donutCircumference} ${donutCircumference}`}
-                strokeDashoffset={-(availFrac + holdFrac) * donutCircumference}
-              />
-            </svg>
-            <div className="flex-1 space-y-2.5 text-xs">
-              <div className="flex items-center justify-between">
-                <span className="inline-flex items-center gap-2 text-[var(--text-secondary)]">
-                  <span className="h-2.5 w-2.5 rounded-full bg-emerald-500" />
+
+          <div className="my-5 flex flex-col items-center gap-6 sm:flex-row">
+            <div className="relative h-40 w-40 shrink-0">
+              <svg viewBox="0 0 120 120" className="h-full w-full -rotate-90">
+                <circle
+                  cx="60"
+                  cy="60"
+                  r={donutRadius}
+                  fill="none"
+                  stroke="rgba(148,163,184,0.16)"
+                  strokeWidth="14"
+                />
+                <circle
+                  cx="60"
+                  cy="60"
+                  r={donutRadius}
+                  fill="none"
+                  stroke="#16866A"
+                  strokeWidth="14"
+                  strokeDasharray={`${availFrac * donutCircumference} ${donutCircumference}`}
+                />
+                <circle
+                  cx="60"
+                  cy="60"
+                  r={donutRadius}
+                  fill="none"
+                  stroke="#E8AC42"
+                  strokeWidth="14"
+                  strokeDasharray={`${holdFrac * donutCircumference} ${donutCircumference}`}
+                  strokeDashoffset={-availFrac * donutCircumference}
+                />
+                <circle
+                  cx="60"
+                  cy="60"
+                  r={donutRadius}
+                  fill="none"
+                  stroke="#F07859"
+                  strokeWidth="14"
+                  strokeDasharray={`${bookedFrac * donutCircumference} ${donutCircumference}`}
+                  strokeDashoffset={-(availFrac + holdFrac) * donutCircumference}
+                />
+              </svg>
+              <div className="pointer-events-none absolute inset-0 flex flex-col items-center justify-center text-center">
+                <span className="text-2xl font-bold tabular-nums text-[var(--text-primary)]">
+                  {kpi.total}
+                </span>
+                <span className="text-[10px] font-semibold uppercase tracking-wider text-[var(--text-secondary)]">
+                  Total Units
+                </span>
+              </div>
+            </div>
+
+            <div className="w-full flex-1 space-y-3 text-xs">
+              <div className="flex items-center justify-between rounded-xl border border-[#16866A]/20 bg-[#16866A]/[0.06] px-3 py-2">
+                <span className="inline-flex items-center gap-2 font-medium text-[var(--text-primary)]">
+                  <span className="h-2.5 w-2.5 rounded-full bg-[#16866A]" />
                   Available
                 </span>
-                <span className="font-semibold tabular-nums text-[var(--text-primary)]">
-                  {kpi.available} ({Math.round(availFrac * 100)}%)
-                </span>
+                <div className="text-right">
+                  <span className="font-semibold tabular-nums text-[var(--text-primary)]">
+                    {kpi.available} ({Math.round(availFrac * 100)}%)
+                  </span>
+                  <span className="block text-[11px] tabular-nums text-[#16866A]">
+                    {formatCompactCurrency(kpi.availableValue)}
+                  </span>
+                </div>
               </div>
-              <div className="flex items-center justify-between">
-                <span className="inline-flex items-center gap-2 text-[var(--text-secondary)]">
-                  <span className="h-2.5 w-2.5 rounded-full bg-amber-500" />
+
+              <div className="flex items-center justify-between rounded-xl border border-[#E8AC42]/25 bg-[#E8AC42]/[0.08] px-3 py-2">
+                <span className="inline-flex items-center gap-2 font-medium text-[var(--text-primary)]">
+                  <span className="h-2.5 w-2.5 rounded-full bg-[#E8AC42]" />
                   On Hold
                 </span>
-                <span className="font-semibold tabular-nums text-[var(--text-primary)]">
-                  {kpi.onHold} ({Math.round(holdFrac * 100)}%)
-                </span>
+                <div className="text-right">
+                  <span className="font-semibold tabular-nums text-[var(--text-primary)]">
+                    {kpi.onHold} ({Math.round(holdFrac * 100)}%)
+                  </span>
+                  <span className="block text-[11px] tabular-nums text-[#B47D11] dark:text-amber-300">
+                    {formatCompactCurrency(kpi.onHoldValue)}
+                  </span>
+                </div>
               </div>
-              <div className="flex items-center justify-between">
-                <span className="inline-flex items-center gap-2 text-[var(--text-secondary)]">
-                  <span className="h-2.5 w-2.5 rounded-full bg-rose-600" />
+
+              <div className="flex items-center justify-between rounded-xl border border-[#F07859]/25 bg-[#F07859]/[0.07] px-3 py-2">
+                <span className="inline-flex items-center gap-2 font-medium text-[var(--text-primary)]">
+                  <span className="h-2.5 w-2.5 rounded-full bg-[#F07859]" />
                   Booked
                 </span>
-                <span className="font-semibold tabular-nums text-[var(--text-primary)]">
-                  {kpi.booked} ({Math.round(bookedFrac * 100)}%)
-                </span>
+                <div className="text-right">
+                  <span className="font-semibold tabular-nums text-[var(--text-primary)]">
+                    {kpi.booked} ({Math.round(bookedFrac * 100)}%)
+                  </span>
+                  <span className="block text-[11px] tabular-nums text-[#C84E2F] dark:text-[#F69B84]">
+                    {formatCompactCurrency(kpi.bookedValue)}
+                  </span>
+                </div>
               </div>
+            </div>
+          </div>
+
+          <div className="grid grid-cols-2 gap-3 border-t border-[var(--border-glass)] pt-3.5 text-xs">
+            <div>
+              <span className="text-[11px] text-[var(--text-secondary)]">
+                Total Portfolio Value
+              </span>
+              <p className="mt-0.5 text-sm font-bold tabular-nums text-[var(--text-primary)]">
+                {formatCompactCurrency(kpi.totalValue)}
+              </p>
+            </div>
+            <div className="text-right">
+              <span className="text-[11px] text-[var(--text-secondary)]">
+                Active Occupancy Rate
+              </span>
+              <p className="mt-0.5 text-sm font-bold tabular-nums text-[#16866A]">
+                {kpi.occupancy}% committed
+              </p>
             </div>
           </div>
         </div>
@@ -341,7 +406,7 @@ export default function BuilderReportsPage() {
               Live DB Data
             </span>
           </div>
-          <div className="mt-5 space-y-4">
+          <div className="mt-5 max-h-[290px] space-y-4 overflow-y-auto pr-2">
             {filteredTowers.map((t) => {
               const occ =
                 t.totalUnits > 0
@@ -353,13 +418,13 @@ export default function BuilderReportsPage() {
                     <span className="font-medium text-[var(--text-primary)]">
                       {t.projectName} · {t.towerName} ({t.towerCode})
                     </span>
-                    <span className="font-semibold tabular-nums text-[#527BFF]">
+                    <span className="font-semibold tabular-nums text-[#16866A]">
                       {occ}% occupied
                     </span>
                   </div>
-                  <div className="h-2.5 w-full overflow-hidden rounded-full bg-white/[0.08]">
+                  <div className="h-2.5 w-full overflow-hidden rounded-full bg-slate-200/70 dark:bg-white/[0.08]">
                     <div
-                      className="h-full rounded-full bg-[#527BFF] transition-all"
+                      className="h-full rounded-full bg-gradient-to-r from-[#16866A] to-[#22B591] transition-all"
                       style={{ width: `${occ}%` }}
                     />
                   </div>
@@ -394,10 +459,10 @@ export default function BuilderReportsPage() {
                       {p.totalUnits} units
                     </span>
                   </div>
-                  <div className="flex h-3 w-full overflow-hidden rounded-full bg-white/[0.08]">
-                    <div className="bg-emerald-500" style={{ width: `${availW}%` }} />
-                    <div className="bg-amber-500" style={{ width: `${holdW}%` }} />
-                    <div className="bg-rose-600" style={{ width: `${bookedW}%` }} />
+                  <div className="flex h-3 w-full overflow-hidden rounded-full bg-slate-200/70 dark:bg-white/[0.08]">
+                    <div className="bg-[#16866A]" style={{ width: `${availW}%` }} />
+                    <div className="bg-[#E8AC42]" style={{ width: `${holdW}%` }} />
+                    <div className="bg-[#F07859]" style={{ width: `${bookedW}%` }} />
                   </div>
                 </div>
               );
@@ -422,18 +487,24 @@ export default function BuilderReportsPage() {
                 filteredUnits.length > 0
                   ? Math.round((count / filteredUnits.length) * 100)
                   : 0;
+              const accentClass =
+                bhk === 1
+                  ? "border-[#16866A]/25 bg-[#16866A]/[0.07] text-[#16866A]"
+                  : bhk === 2
+                  ? "border-[#E8AC42]/30 bg-[#E8AC42]/[0.09] text-[#B47D11]"
+                  : "border-[#9B83D5]/30 bg-[#9B83D5]/[0.10] text-[#7C5EC2]";
               return (
                 <div
                   key={bhk}
-                  className="rounded-[14px] border border-[var(--border-glass)] bg-[var(--bg-glass)] p-4 text-center"
+                  className={`rounded-[14px] border p-4 text-center ${accentClass}`}
                 >
                   <p className="text-xs font-semibold text-[var(--text-secondary)]">
                     {bhk} BHK
                   </p>
-                  <p className="mt-2 text-2xl font-semibold tabular-nums text-[var(--text-primary)]">
+                  <p className="mt-2 text-2xl font-bold tabular-nums text-[var(--text-primary)]">
                     {count}
                   </p>
-                  <p className="mt-1 text-[11px] text-[#527BFF]">{pct}% share</p>
+                  <p className="mt-1 text-[11px] font-semibold">{pct}% share</p>
                 </div>
               );
             })}
@@ -463,7 +534,7 @@ export default function BuilderReportsPage() {
                   </span>
                   <div className="flex h-24 w-full items-end justify-center">
                     <div
-                      className="w-full max-w-[38px] rounded-t-lg bg-[#527BFF]/80 transition-all hover:bg-[#527BFF]"
+                      className="w-full max-w-[38px] rounded-t-lg bg-gradient-to-t from-[#9B83D5] to-[#B7A2E8] transition-all hover:opacity-90"
                       style={{ height: `${hPct}%` }}
                     />
                   </div>

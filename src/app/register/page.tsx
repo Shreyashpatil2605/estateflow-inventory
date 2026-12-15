@@ -54,7 +54,7 @@ export default function RegisterPage() {
     <div className="flex min-h-screen items-center justify-center bg-[#08090B] px-4 py-12 text-[#F5F6F8]">
       <div className="w-full max-w-md space-y-6">
         <div className="text-center">
-          <div className="mx-auto flex h-12 w-12 items-center justify-center rounded-[14px] bg-[#527BFF] text-white shadow-[0_0_28px_rgba(82,123,255,0.3)]">
+          <div className="mx-auto flex h-12 w-12 items-center justify-center rounded-[14px] bg-gradient-to-br from-[#16866A] to-[#1FA37F] text-white shadow-[0_10px_28px_rgba(22,134,106,0.28)]">
             <Building2 className="h-6 w-6" />
           </div>
           <h1 className="mt-4 text-[26px] font-semibold tracking-tight text-[#F5F6F8]">
