@@ -13,7 +13,7 @@ It enables real estate builders (`BUILDER`) to manage residential projects, towe
   - Route & API enforcement via Next.js Middleware (`src/middleware.ts`) and server-side guards (`requireSession`, `requireRole`).
   - In-app **Settings** for **Light Mode** (Warm Ivory & Emerald) / **Dark Mode** (Charcoal & Emerald), **Company / Account Name** editing (`PATCH /api/auth/me`), **Change Password** (`POST /api/auth/change-password`), and session logout.
 - **Builder Studio (`/builder/*`)**
-  - **Portfolio Overview & Reports**: Live KPI cards and interactive visualizations (Available vs On-Hold vs Booked, Tower-Wise Occupancy, Project-Wise Inventory, BHK Distribution).
+  - **Real-Time Portfolio, Buyers, Bookings & Reports**: Live KPI cards, interactive visualizations (Available vs On-Hold vs Booked, Tower-Wise Occupancy, Project-Wise Inventory, BHK Distribution), live registered **Buyers Directory** (`GET /api/builder/buyers`), and **Bookings Ledger** (`GET /api/builder/bookings`), all powered by PostgreSQL and auto-synced every 10 seconds + on tab focus (`src/hooks/useLivePolling.ts`).
   - **Project & Tower Management**: Create, edit, and safely delete projects/towers (deletion blocked when units are `ON_HOLD` or `BOOKED`).
   - **Custom Building Image Upload**: Upload `JPG`, `JPEG`, `PNG`, or `WEBP` images (max 5 MB) to Supabase Storage (`project-images` bucket) or local storage in dev, with live preview, replace/remove controls, and automatic fallback to `/images/green-valley.svg`.
   - **Automatic Unit Generation**: Generate floor-wise units (`A-101`, `A-102`, ..., `A-1004`) with duplicate prevention.
@@ -199,7 +199,7 @@ This is verified by `npm run test:concurrency` (`scripts/test-concurrency.ts`), 
 
 ## What I'd Improve With More Time
 
-1. **Dedicated `Booking` & `BuyerProfile` Models**: Replace the remaining demonstration records on the Builder **Bookings**, **Buyers**, and **Reports** trend charts (`src/lib/demo-records.ts`) with a full PostgreSQL `Booking` table tracking token amounts, payment milestones, and buyer contact details.
+1. **Dedicated `Booking` & Historical Snapshot Models**: Add a dedicated `Booking` table tracking token amounts, payment milestones, and buyer contact numbers, plus monthly historical snapshots to replace the remaining demonstration trend charts in **Reports & Analytics** (`DEMO_MONTHLY_TRENDS`).
 2. **Proactive Scheduled Hold Expiration & Notifications**: Add a scheduled cron job (`pg_cron` or Vercel Cron) to sweep expired holds proactively and send email/in-app warnings 2 hours before a buyer's hold expires.
 3. **Real CSV / PDF Report Exports**: Wire the **Reports & Analytics** export buttons to generate downloadable inventory, tower-occupancy, and booking summary reports.
 4. **Bulk Unit Pricing & Floor-Plan Attachments**: Allow builders to select multiple units (e.g., an entire floor or BHK type) to update pricing in bulk, and attach per-BHK floor-plan diagrams for buyers.
